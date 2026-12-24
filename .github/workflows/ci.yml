@@ -83,7 +83,7 @@ jobs:
 
       - name: Install the site's tools and dependencies
         run: |
-          for tool in node pnpm; do proto install --yes --quiet "$tool"; done
+          for tool in node pnpm blood rust; do proto install --yes --quiet "$tool"; done
           pnpm install --frozen-lockfile
 
       - name: Type-check and build the site

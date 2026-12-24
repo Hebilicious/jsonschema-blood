@@ -1,4 +1,5 @@
 <script setup lang="ts" vapor>
+import Playground from "../src/components/Playground.vue";
 import Stamp from "../src/components/Stamp.vue";
 import { repository } from "../src/nav.ts";
 import { data } from "../src/home.data.ts";
@@ -24,6 +25,11 @@ defineOptions({
       </div>
     </div>
     <Stamp />
+  </section>
+  <section id="playground" class="try">
+    <h2>Try it</h2>
+    <p>This is the package itself, compiled from Blood to WebAssembly. It runs in your browser, and what you type stays there.</p>
+    <Playground />
   </section>
   <section class="row">
     <h2>Install</h2>

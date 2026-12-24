@@ -1,0 +1,8 @@
+Package {
+    name: "playground"
+    entry: "playground.validate"
+    deps: [
+        Dep { name: "jsonschema", source: .Path { path: "../jsonschema" } }
+    ]
+    ffi: Ffi { symbols: ["playground_*"] }
+}

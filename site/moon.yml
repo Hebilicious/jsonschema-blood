@@ -21,7 +21,20 @@ fileGroups:
     - "/pnpm-lock.yaml"
 
 tasks:
+  playground:
+    description: "Compile the validator in src/ to WebAssembly for the playground of the homepage. The linker comes from the Rust toolchain."
+    script: >-
+      cd playground
+      && rm -rf jsonschema && mkdir jsonschema && cp -r ../../package.blood ../../src jsonschema/
+      && blood pkg fetch
+      && BLOOD_WASM_LD="$PWD/wasm-ld.sh"
+      blood --db .blood build playground.validate --release --opt s --emit cdylib --target wasm32-unknown-unknown -o playground.wasm
+    inputs: ["playground/workspace.blood", "playground/package.lock", "playground/wasm-ld.sh", "playground/wasm/**/*", "/package.blood", "/src/**/*.blood", "/.prototools"]
+    outputs: ["playground/playground.wasm"]
+    toolchains: ["system"]
+
   dev:
+    deps: ["playground"]
     description: "Serve the site with live reload at http://localhost:5173."
     command: "vite"
     preset: "server"
@@ -33,6 +46,7 @@ tasks:
     inputs: ["@group(site)", "tsconfig.json"]
 
   build:
+    deps: ["playground"]
     description: "Build the site into dist/, and the Worker for cf into .cloudflare/output/."
     command: "vite"
     args: ["build"]
