@@ -53,7 +53,7 @@ test "external consumer uses jsonschema over .Git dependency" {
     let res = schema.validate(std.json.Value.parse("{\"email\": \"not-an-email\"}")?)
     assert !res.valid
     let basic = res.to_basic_json()
-    let expected = std.json.Value.parse("{\"valid\": false, \"errors\": [{\"instanceLocation\": \"/email\", \"keywordLocation\": \"/$$defs/email/format\", \"error\": \"string does not match format email\"}]}")?
+    let expected = std.json.Value.parse("{\"valid\": false, \"errors\": [{\"instanceLocation\": \"/email\", \"keywordLocation\": \"/properties/email/$$ref/format\", \"absoluteKeywordLocation\": \"https://example.com/types.json#/$$defs/email/format\", \"error\": \"string does not match format email\"}]}")?
     assert jsonschema.json_equal(basic, expected)
 }
 '#

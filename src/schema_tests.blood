@@ -449,7 +449,7 @@ test "Registry, format_assertion, and Basic JSON output format" {
     assert !bad.valid
 
     let basic = bad.to_basic_json()
-    let expected = parse_val("{\"valid\": false, \"errors\": [{\"instanceLocation\": \"/contact\", \"keywordLocation\": \"/$$defs/email/format\", \"error\": \"string does not match format email\"}]}")?
+    let expected = parse_val("{\"valid\": false, \"errors\": [{\"instanceLocation\": \"/contact\", \"keywordLocation\": \"/properties/contact/$$ref/format\", \"absoluteKeywordLocation\": \"https://example.com/common.json#/$$defs/email/format\", \"error\": \"string does not match format email\"}]}")?
     assert json_equal(basic, expected)
 
     let ok_res = strict.validate(parse_val("{\"contact\": \"user@example.com\"}")?)
@@ -489,4 +489,34 @@ test "relative parent ids, 3-level dynamicRef, and error formatting" {
     } else {
         assert false
     }
+}
+
+test "huge exponents, percent-encoded ref pointer, A-label controls, and basic output paths" {
+    let big_const = compile_str("{\"const\": 1e4000000000000000000}")?
+    assert big_const.is_valid(parse_val("1e4000000000000000000")?)
+    assert !big_const.is_valid(parse_val("1e4000000000000000001")?)
+    assert !big_const.is_valid(parse_val("1e3999999999999999999")?)
+
+    let big_max = compile_str("{\"maximum\": 1e4000000000000000000}")?
+    assert big_max.is_valid(parse_val("1e4000000000000000000")?)
+    assert !big_max.is_valid(parse_val("1e4000000000000000001")?)
+
+    let pct_ref = compile_str("{\"$$defs\": {\"x\": {\"type\": \"integer\"}}, \"$$ref\": \"#%2F%24defs%2Fx\"}")?
+    assert pct_ref.is_valid(parse_val("7")?)
+    assert !pct_ref.is_valid(parse_val("\"nope\"")?)
+
+    let host_schema = Schema.compile_with(
+        parse_val("{\"type\": \"string\", \"format\": \"hostname\"}")?,
+        CompileOptions { format_assertion: true },
+    )?
+    assert !host_schema.is_valid(parse_val("\"xn--a\"")?)
+
+    let ref_schema = Schema.compile_with(
+        parse_val("{\"$$id\": \"https://example.com/root.json\", \"$$defs\": {\"email\": {\"type\": \"string\", \"format\": \"email\"}}, \"type\": \"object\", \"properties\": {\"email\": {\"$$ref\": \"#/$$defs/email\"}}}")?,
+        CompileOptions { format_assertion: true },
+    )?
+    let ref_res = ref_schema.validate(parse_val("{\"email\": \"bad\"}")?)
+    assert !ref_res.valid
+    let expected_basic = parse_val("{\"valid\": false, \"errors\": [{\"instanceLocation\": \"/email\", \"keywordLocation\": \"/properties/email/$$ref/format\", \"absoluteKeywordLocation\": \"https://example.com/root.json#/$$defs/email/format\", \"error\": \"string does not match format email\"}]}")?
+    assert json_equal(ref_res.to_basic_json(), expected_basic)
 }

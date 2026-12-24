@@ -11,6 +11,7 @@ priv const TYPE_INTEGER: u8 = 64u8
 priv const MAX_COMPILE_DEPTH: u64 = 256u64
 
 priv struct PatternProp {
+    pattern: str,
     regex: CompiledRegex,
     node: u64,
 }
@@ -362,15 +363,15 @@ priv fn compile_schema(schema: std.json.Value, opts: CompileOptions) -> Schema f
     }
 }
 
-priv fn ensure_external_resource(mut c: Compiler, target_base: str) -> bool fails { SchemaError } {
+priv fn ensure_external_resource(mut c: Compiler, target_base: str) fails { SchemaError } {
     if c.resources.contains(target_base) {
-        return true
+        return
     }
     let .Some((ret_uri, doc)) = lookup_registry_doc(c, target_base) else {
-        return false
+        return
     }
     if c.loaded_docs.contains(ret_uri) {
-        return c.resources.contains(target_base)
+        return
     }
     let _ = c.loaded_docs.insert(ret_uri.clone())
     let vocab = default_vocab(c.default_format_assertion)
@@ -385,7 +386,6 @@ priv fn ensure_external_resource(mut c: Compiler, target_base: str) -> bool fail
     if !c.pointer_nodes.contains(ret_ptr) {
         c.pointer_nodes.insert(move ret_ptr, root_idx)
     }
-    c.resources.contains(target_base)
 }
 
 priv fn compile_node(
@@ -759,7 +759,7 @@ priv fn compile_node(
                                 vocab,
                                 depth + 1u64,
                             )?
-                            entries.push(PatternProp { regex: move compiled, node: sub_node })
+                            entries.push(PatternProp { pattern: pat.clone(), regex: move compiled, node: sub_node })
                         }
                         obj.pattern_properties = move entries
                     } else {
@@ -987,7 +987,7 @@ priv fn resolve_pending_refs(mut c: Compiler) fails { SchemaError } {
         let pref = pref_view.to_owned()
         let (target_base, target_frag) = resolve_ref_uri(pref.base_uri, pref.ref_str)
 
-        let _ = ensure_external_resource(mut c, target_base)?
+        ensure_external_resource(mut c, target_base)?
 
         let target_node: u64 = 0
         let dyn_anchor: Option<str> = .None
@@ -1000,63 +1000,66 @@ priv fn resolve_pending_refs(mut c: Compiler) fails { SchemaError } {
                 }
             }
             target_node = node_id.to_owned()
-        } else if target_frag.byte(0) == 47u8 {
-            let .Some(decoded_ptr) = percent_decode(target_frag) else {
+        } else {
+            let .Some(decoded_frag) = percent_decode(target_frag) else {
                 fail SchemaError {
                     path: pref.schema_pointer,
                     message: "invalid percent-encoding in reference: ${pref.ref_str}",
                 }
             }
-            let ptr_key = "${target_base}#${decoded_ptr}"
-            if c.pointer_nodes.get_view(ptr_key) is .Some(existing) {
-                target_node = existing.to_owned()
-            } else {
-                let .Some(raw_res) = c.raw_resources.get_view(target_base) else {
-                    fail SchemaError {
-                        path: pref.schema_pointer,
-                        message: "unresolved reference resource: ${pref.ref_str}",
-                    }
-                }
-                let .Some(sub_val) = resolve_json_pointer(raw_res.to_owned(), decoded_ptr) else {
-                    fail SchemaError {
-                        path: pref.schema_pointer,
-                        message: "unresolved JSON pointer: ${pref.ref_str}",
-                    }
-                }
-                target_node = compile_node(
-                    mut c,
-                    sub_val,
-                    target_base,
-                    decoded_ptr,
-                    decoded_ptr,
-                    false,
-                    default_vocab(c.default_format_assertion),
-                    0u64,
-                )?
-                c.pointer_nodes.insert(move ptr_key, target_node)
-            }
-        } else {
-            let anchor_key = "${target_base}#${target_frag}"
-            if pref.is_dynamic {
-                if c.dynamic_anchors.get_view(anchor_key) is .Some(dn) {
-                    target_node = dn.to_owned()
-                    dyn_anchor = .Some(target_frag.clone())
-                } else if c.anchors.get_view(anchor_key) is .Some(an) {
-                    target_node = an.to_owned()
+            if decoded_frag.len() > 0 && decoded_frag.byte(0) == 47u8 {
+                let decoded_ptr = decoded_frag
+                let ptr_key = "${target_base}#${decoded_ptr}"
+                if c.pointer_nodes.get_view(ptr_key) is .Some(existing) {
+                    target_node = existing.to_owned()
                 } else {
-                    fail SchemaError {
-                        path: pref.schema_pointer,
-                        message: "unresolved dynamic reference: ${pref.ref_str}",
+                    let .Some(raw_res) = c.raw_resources.get_view(target_base) else {
+                        fail SchemaError {
+                            path: pref.schema_pointer,
+                            message: "unresolved reference resource: ${pref.ref_str}",
+                        }
                     }
+                    let .Some(sub_val) = resolve_json_pointer(raw_res.to_owned(), decoded_ptr) else {
+                        fail SchemaError {
+                            path: pref.schema_pointer,
+                            message: "unresolved JSON pointer: ${pref.ref_str}",
+                        }
+                    }
+                    target_node = compile_node(
+                        mut c,
+                        sub_val,
+                        target_base,
+                        decoded_ptr,
+                        decoded_ptr,
+                        false,
+                        default_vocab(c.default_format_assertion),
+                        0u64,
+                    )?
+                    c.pointer_nodes.insert(move ptr_key, target_node)
                 }
             } else {
-                let .Some(an) = c.anchors.get_view(anchor_key) else {
-                    fail SchemaError {
-                        path: pref.schema_pointer,
-                        message: "unresolved anchor reference: ${pref.ref_str}",
+                let anchor_key = "${target_base}#${target_frag}"
+                if pref.is_dynamic {
+                    if c.dynamic_anchors.get_view(anchor_key) is .Some(dn) {
+                        target_node = dn.to_owned()
+                        dyn_anchor = .Some(target_frag.clone())
+                    } else if c.anchors.get_view(anchor_key) is .Some(an) {
+                        target_node = an.to_owned()
+                    } else {
+                        fail SchemaError {
+                            path: pref.schema_pointer,
+                            message: "unresolved dynamic reference: ${pref.ref_str}",
+                        }
                     }
+                } else {
+                    let .Some(an) = c.anchors.get_view(anchor_key) else {
+                        fail SchemaError {
+                            path: pref.schema_pointer,
+                            message: "unresolved anchor reference: ${pref.ref_str}",
+                        }
+                    }
+                    target_node = an.to_owned()
                 }
-                target_node = an.to_owned()
             }
         }
 

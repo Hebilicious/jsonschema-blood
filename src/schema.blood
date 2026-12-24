@@ -24,6 +24,7 @@ impl std.Show for SchemaError {
 pub struct ValidationError {
     pub instance_path: str,
     pub schema_path: str,
+    pub absolute_keyword_location: Option<str> = .None,
     pub keyword: str,
     pub message: str,
 }
@@ -52,12 +53,17 @@ pub fn ValidationResult.to_basic_json(r: ValidationResult) -> std.json.Value {
         let err_items: Vec<std.json.Value> = Vec.with_capacity(r.errors.len())
         for i in 0..r.errors.len() {
             let .Some(e) = r.errors.get_view(i) else { continue }
-            let ek: Vec<str> = ["instanceLocation", "keywordLocation", "error"]
+            let ek: Vec<str> = ["instanceLocation", "keywordLocation"]
             let ev: Vec<std.json.Value> = [
                 std.json.Value.Str { value: e.instance_path.clone() },
                 std.json.Value.Str { value: e.schema_path.clone() },
-                std.json.Value.Str { value: e.message.clone() },
             ]
+            if e.absolute_keyword_location is .Some(abs_loc) {
+                ek.push("absoluteKeywordLocation")
+                ev.push(std.json.Value.Str { value: abs_loc.clone() })
+            }
+            ek.push("error")
+            ev.push(std.json.Value.Str { value: e.message.clone() })
             err_items.push(std.json.Value.Object { keys: ek.items, values: ev.items })
         }
         top_keys.push("errors")
