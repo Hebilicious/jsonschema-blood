@@ -1,5 +1,11 @@
 # jsonschema (Blood)
 
+## [0.1.1](https://github.com/Hebilicious/jsonschema-blood/compare/v0.1.0...v0.1.1) (2026-12-24)
+
+### Fixes
+
+- Remove tracked symlinks so blood pkg fetch succeeds on GitHub tags.
+
 ## 0.1.0 (2026-12-24)
 
 ### Features
