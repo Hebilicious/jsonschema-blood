@@ -30,8 +30,8 @@ const output = `/price (multipleOf): number is not a multiple of divisor
 export default defineLoader({
   watch: ["./highlight.ts", "../../package.blood"],
   load: () => ({
-    install: { code: install, html: highlight(install, "blood") },
-    example: { code: example, html: highlight(example, "blood") },
-    output: { code: output, html: highlight(output, "text") },
+    install: highlight(install, "blood"),
+    example: highlight(example, "blood"),
+    output: highlight(output, "text"),
   }),
 });

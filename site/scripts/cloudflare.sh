@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Workers Builds runs this script from the repository root: `build`, then `deploy`, for main;
-# `preview-build`, then `preview`, for every other branch.
+# `preview-build`, then `preview`, for every other branch. Its build variable SKIP_DEPENDENCY_INSTALL=1 turns off
+# its own install, whose pnpm is older than the one in .prototools.
 
 set -euo pipefail
 

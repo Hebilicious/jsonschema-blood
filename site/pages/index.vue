@@ -29,16 +29,16 @@ defineOptions({
     <h2>Install</h2>
     <div>
       <p>Add the dependency to <code>package.blood</code>, then run <code>blood pkg lock &amp;&amp; blood pkg fetch</code>.</p>
-      <div v-html="data.install.html"></div>
+      <div v-html="data.install"></div>
     </div>
   </section>
   <section class="row">
     <h2>Validate an order</h2>
     <div>
       <p><code>validate</code> checks the whole value and returns every error it finds, each with a JSON Pointer to the value that failed.</p>
-      <div v-html="data.example.html"></div>
+      <div v-html="data.example"></div>
       <p>It prints</p>
-      <div class="output" v-html="data.output.html"></div>
+      <div class="output" v-html="data.output"></div>
     </div>
   </section>
   <section class="row">
