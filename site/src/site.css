@@ -28,6 +28,10 @@
   --code-token-punctuation: var(--ash);
   --code-token-string-expression: var(--code-token-string);
   --code-token-link: var(--accent);
+  --size: clamp(14px, min(1.12vw, 2.1svh), 24px);
+  --mono: clamp(12px, min(1.05vw, 1.9svh), 22px);
+  --gap: clamp(14px, 2.5svh, 48px);
+  --bar: clamp(60px, 9svh, 100px);
   color-scheme: dark;
   background: var(--ground);
   color: var(--palette-ink-200);
@@ -36,7 +40,7 @@
 
 * { box-sizing: border-box; }
 body {
-  width: min(82%, 74rem);
+  width: min(88%, 2250px);
   margin: auto;
   overflow-wrap: anywhere;
 }
@@ -76,8 +80,9 @@ header, header nav, .brand, footer {
 }
 header { justify-content: space-between; }
 header, footer {
-  min-height: 5rem;
-  font-size: .9375rem;
+  min-height: var(--bar);
+  font-size: var(--size);
+  line-height: 1.5;
 }
 header { border-bottom: var(--rule); }
 footer {
@@ -91,7 +96,7 @@ header a, footer a, .chapters a {
 .brand {
   gap: var(--spacing-gap-xs);
   color: var(--paper);
-  font-size: 1.125rem;
+  font-size: 1.2em;
   font-weight: 600;
   letter-spacing: -.035em;
 }
@@ -128,7 +133,7 @@ header nav a:hover, [aria-current], footer a:hover, .sound[aria-pressed="true"] 
   margin-right: .5em;
 }
 
-.docs { display: grid; padding-block: 4.25rem; grid-template-columns: 24% minmax(0, 1fr); border: 0; align-items: start; }
+.docs { width: min(100%, 84rem); margin-inline: auto; display: grid; padding-block: 4.25rem; grid-template-columns: 24% minmax(0, 1fr); border: 0; align-items: start; }
 .chapters {
   position: sticky;
   top: var(--spacing-gap-l);
@@ -213,7 +218,6 @@ code, pre { font-family: inherit; }
 }
 .copy[data-copied] { color: var(--accent); }
 @media (max-width: 72rem) {
-  body { width: 90%; }
   .docs { grid-template-columns: 14rem minmax(0, 1fr); }
 }
 @media (max-width: 58rem) {
@@ -226,10 +230,6 @@ code, pre { font-family: inherit; }
   .prose { max-width: 100%; }
 }
 @media (max-width: 44rem) {
-  header, header nav { gap: 1.15rem; font-size: .875rem; }
-  header { min-height: 4rem; }
-  .brand { font-size: 1rem; }
-  .brand img { width: 1.65rem; height: auto; }
   .shiki { font-size: .875rem; padding: 2.75rem 1rem 1rem; }
   .copy { position: absolute; margin: 0; top: .1rem; right: .35rem; }
   table { display: block; overflow-x: auto; }
@@ -260,19 +260,12 @@ code, pre { font-family: inherit; }
 }
 .stock::after { left: auto; right: 0; transform: rotate(180deg); }
 body:has(.hero) {
-  --size: clamp(14px, min(1.12vw, 2.1svh), 24px);
-  --mono: clamp(12px, min(1.05vw, 1.9svh), 22px);
-  --gap: clamp(14px, 2.5svh, 48px);
-  --bar: clamp(60px, 9svh, 100px);
-  width: min(88%, 2250px);
   font-size: var(--size);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
-body:has(.hero) :is(header, footer) { min-height: var(--bar); font-size: inherit; }
 footer { justify-content: center; }
 header a, footer a, section a { display: inline-flex; align-items: center; min-height: 40px; }
-body:has(.hero) .brand { font-size: 1.2em; }
 section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -287,7 +280,7 @@ section a:hover { text-decoration: underline; }
 .heading { display: grid; grid-template-columns: 1fr 42% auto; align-items: center; gap: 3vw; }
 .heading h2 { font-size: clamp(35px, min(4vw, 7svh), 105px); line-height: 1.12; text-wrap: balance; }
 .heading p { max-width: 55ch; text-wrap: pretty; }
-.heading p a { font-size: .9em; font-weight: 400; text-decoration: underline; color: var(--palette-ink-200); }
+.heading p a { display: inline; font-size: .9em; font-weight: 400; text-decoration: underline; color: var(--palette-ink-200); }
 .tools, [role=tablist] { display: flex; align-items: center; gap: .7em; }
 .tools { justify-content: space-between; font-size: var(--mono); }
 [role=tablist] { gap: 0; font-size: var(--mono); }
@@ -420,12 +413,15 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
 .playground .secondary { min-width: 17ch; }
 .playground .tools label { margin-left: auto; margin-right: 1em; }
 #example > [role=tablist] { display: none; }
-.editors { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); background: var(--code-background); }
-.editors label { padding-top: .65em; }
-.editors label:first-child { grid-row: span 2; border-right: var(--rule); }
-.editors label > span { display: block; color: var(--ash); margin: 0 1.2em .35em; font-weight: 600; }
+.editors { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); column-gap: .8em; }
+.editors label { position: relative; padding-top: .65em; background: var(--code-background); border: 1px solid #6b625d; cursor: text; }
+.editors label:hover { border-color: var(--accent); }
+.editors .edit { position: absolute; top: .65em; right: 1.2em; color: var(--accent); font-weight: 600; pointer-events: none; }
+.editors label:focus-within .edit { visibility: hidden; }
+.editors label:first-child { grid-row: span 2; }
+.editors label > span:first-child { display: block; color: var(--ash); margin: 0 1.2em .35em; font-weight: 600; }
 .editors label:focus-within { outline: 2px solid var(--paper); outline-offset: -2px; }
-.editors label:has([aria-invalid=true]) > span { color: var(--accent); }
+.editors label:has([aria-invalid=true]) > span:first-child { color: var(--accent); }
 .editor { height: 12.7lh; line-height: 1.34; overflow: auto; }
 .editors label:nth-child(2) .editor { height: 8.7lh; }
 .hint { text-wrap: balance; align-self: end; margin: 0 1.2em .8em; height: 3lh; color: #ff9992; }
@@ -455,20 +451,20 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
 .layers .string { color: var(--code-token-string); }
 .layers :is(.number, .literal) { color: var(--paper); font-weight: 600; }
 .layers .punctuation { color: var(--ash); }
-.report { display: grid; grid-template-columns: 15% minmax(0, 1fr); height: max(132px, 9em); align-items: center; }
-.report p { grid-column: 1/-1; color: var(--accent); }
-.verdict { display: flex; align-items: center; justify-content: space-between; }
-.errors { align-self: start; margin-top: .5em; }
-.errors button { display: grid; width: 100%; text-align: left; grid-template-columns: 15% 48% 1fr; gap: 1em; align-items: center; padding: .45em .6em; border-bottom: var(--rule); }
+.report { display: grid; grid-template-columns: 15% minmax(0, 1fr); height: max(132px, 9em); padding-top: .5em; }
+.report p { grid-column: 2; color: var(--accent); padding: .45em .6em; }
+.verdict { display: grid; grid-template-rows: 1fr 40px; justify-items: start; align-items: center; }
+.errors button { display: grid; width: 100%; height: calc((max(132px, 9em) - .5em) / 3); min-height: 0; text-align: left; grid-template-columns: 22% 42% minmax(0, 1fr); gap: 1em; align-items: center; padding: 0 .6em; border-bottom: var(--rule); }
+.errors span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.errors span:last-child { direction: rtl; text-align: left; }
 .errors button:hover, .errors button:focus { background: #241719; }
 .errors button span:first-child { color: var(--accent); }
 .errors button span:last-child { color: var(--ash); }
-.pages, .errors.many button:not(.current) { display: none; }
-.pages.many { display: flex; }
-.pages { align-items: center; gap: .5em; }
+.pages { display: flex; align-items: center; gap: .5em; }
+.playground .pages:not(.many) { visibility: hidden; }
+.testing .pages { display: none; }
 .pages button { width: 40px; padding: 0; }
-.verdict:has(.many) { flex-direction: column; gap: .75em; }
-.playground .blood { margin-top: 0; }
+.playground .blood { margin-top: .6em; }
 .instrument, .sheet {
   display: block;
   position: relative;
@@ -517,7 +513,7 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   .hero, #suite { min-height: min(calc(100svh - var(--bar)), 82vw); }
 }
 @media (max-width: 1150px) {
-  body:has(.hero) { width: 92%; }
+  body { width: 92%; }
   .slip button { grid-template-columns: 14% 30% 1fr; }
   .receipt { height: 68px; }
   .cards { width: 98%; }
@@ -529,12 +525,11 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   .heading p { grid-area: 2 / 1 / 3 / 3; max-width: 100%; }
   .heading a { grid-area: 1 / 2; }
   .heading h2 { font-size: clamp(32px, 5vw, 55px); }
-  .report .pages { display: flex; }
+  .playground .pages.some { visibility: visible; }
   .errors button:not(.current) { display: none; }
   .report { grid-template-columns: 22% 1fr; gap: 1em; height: 98px; }
-  .verdict { flex-direction: column; gap: .45em; height: 94px; }
-  .errors { align-self: center; margin: 0; }
-  .errors button { grid-template-columns: 1fr; gap: 0; padding-block: .3em; }
+  .verdict { height: 94px; }
+  .errors button { height: 90px; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; }
   .cards { width: min(96%, 165svh); }
   .route { grid-template-columns: max(110px,17%) 1fr; }
 }
@@ -555,11 +550,11 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   .case { grid-template-rows: 1.5lh 4.5lh 3lh 1.5lh; }
 }
 @media (max-width: 559px), (max-width: 699px) and (min-height: 600px) {
-  body:has(.hero) { --size: 15px; --bar: 56px; }
-  body:has(.hero) :is(header, footer) { font-size: 13px; gap: .75em; }
+  :root { --size: 15px; --bar: 56px; }
+  header, footer { font-size: 13px; gap: .75em; }
   header nav { gap: 1em; }
-  body:has(.hero) .brand { font-size: 1.05em; gap: .3em; }
-  body:has(.hero) .brand img { width: 24px; }
+  .brand { font-size: 1.05em; gap: .3em; }
+  .brand img { width: 24px; }
   section { padding-block: 2em; }
   section.hero { padding-top: 1em; }
   .heading { display: block; }
@@ -577,14 +572,15 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   .playground .tools label { margin-left: 0; }
   #example > [role=tablist] { display: flex; }
   .editors { grid-template-columns: minmax(0,1fr); }
-  .editors:not(.schema) label:first-child, .editors.schema label:nth-child(2), .editors label > span { display: none; }
-  .editors label:first-child { border: none; }
+  .editors:not(.schema) label:first-child, .editors.schema label:nth-child(2), .editors label > span:first-child { display: none; }
+  .editors .edit { top: .2em; right: .7em; }
+  .editors.imported .edit { display: none; }
   .editor, .editors label:nth-child(2) .editor { height: 13lh; font-size: clamp(12px, min(3.5vw, 2.25svh), 15px); line-height: 1.3; }
   .layers :is(pre, textarea) { padding: 0 .7em; }
   .hint { height: 2lh; margin: .4em .7em .6em; }
-  .verdict, .verdict:has(.many) { flex-direction: row; height: 50px; }
+  .verdict { grid-template: 50px / 1fr auto; height: 50px; }
   .report { grid-template-columns: minmax(0,1fr); grid-template-rows: 56px 102px; height: 158px; gap: 0; }
-  .report p { grid-row: 1/-1; }
+  .report p { grid-area: 1 / 1 / -1; padding: 0; }
   .measure .tools { flex-direction: column; gap: 1em; }
   .measure .cue { margin: 1em 0; }
   .reading { font-size: 1.8em; }
@@ -616,8 +612,9 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
 }
 @media (max-width: 699px) and (min-height: 780px) {
   #example > [role=tablist] { display: none; }
-  .editors:not(.schema) label:first-child, .editors.schema label:nth-child(2), .editors label > span { display: block; }
-  .editors label:first-child { border-bottom: var(--rule); }
+  .editors:not(.schema) label:first-child, .editors.schema label:nth-child(2), .editors label > span:first-child { display: block; }
+  .editors { row-gap: .6em; }
+  .editors .edit { top: .65em; }
   .editors label:nth-child(2) .editor { height: 8.2lh; }
 }
 @media (max-height: 599px) and (min-width: 560px) {
@@ -674,4 +671,19 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
 }
 @media (prefers-reduced-motion: reduce) {
   .head:hover span, .primary:active { transform: none; }
+}
+
+.page-end { margin-top: var(--spacing-gap-xl); }
+.page-end a { display: inline-flex; align-items: center; min-height: 40px; color: var(--ash); text-decoration: none; }
+.page-end a:hover { color: var(--paper); }
+.page-end svg { width: 1.1em; margin-right: .6em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.page-end p { display: flex; flex-wrap: wrap; gap: 0 2rem; }
+.page-end nav { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.page-end nav a { gap: 1.1rem; padding: 1rem 1.25rem; border: var(--rule); background: var(--code-background); line-height: 1.5; }
+.page-end nav a:hover { border-color: var(--accent); }
+.page-end [rel=next] { grid-column: 2; justify-content: end; text-align: right; }
+.page-end b { display: block; color: var(--paper); font-size: 1.1em; }
+@media (max-width: 35rem) {
+  .page-end nav { grid-template-columns: 1fr; }
+  .page-end [rel=next] { grid-column: 1; }
 }

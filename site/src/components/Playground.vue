@@ -27,6 +27,8 @@ const value = ref(first.value);
 const formats = ref(first.formats);
 const state = ref<Report | { readonly loading: true } | { readonly failure: string }>(first.report);
 const copied = ref(false);
+const shown = 3;
+const from = computed(() => index.value - index.value % shown);
 const errors = computed(() => "result" in state.value ? state.value.result.errors ?? [] : []);
 const hint = computed(() => preset.value && selected.value === 0 && !formats.value && value.value === first.value);
 const input = computed<Input>(() => ({ schema: schema.value, value: value.value, formats: formats.value, documents: documents.value }));
@@ -89,11 +91,15 @@ async function share() {
 
 watch(index, i => { pinned.value = errors.value[i]; });
 
+const same = (a: Input, b: Input) => a.schema === b.schema && a.value === b.value && a.formats === b.formats && a.documents === b.documents;
+
 watch(input, () => {
   pinned.value = focused.value = pointed.value = undefined;
   index.value = 0;
   copied.value = false;
-  void check();
+  const known = examples.find((example) => same(example, input.value));
+  if (known) state.value = known.report;
+  else void check();
 });
 
 watch(() => props.test, test => {
@@ -122,7 +128,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="playground">
+  <div class="playground" @pointerenter="load().catch(() => {})">
     <div data-unit>
       <div class="tools">
         <Tabs name="examples" id="example" v-model="selected" :labels="examples.map(e => e.name)" @choose="i => show(examples[i], true)" />
@@ -138,11 +144,11 @@ onMounted(async () => {
         <Tabs name="Editor" id="editors" v-model="side" :labels="['Schema', 'Value']" />
         <div class="editors" id="editors" role="group" aria-label="Schema and value" :class="{ schema: !side, imported: !preset }">
           <label>
-            <span>Schema</span>
+            <span>Schema</span><span class="edit" aria-hidden="true">✎ edit</span>
             <JsonEditor v-model="schema" name="Schema" :mark="schemaMark" :invalid="'schemaError' in state || ('syntax' in state && state.syntax.input === 'schema')" @focus="load().catch(() => {})" />
           </label>
           <label>
-            <span>Value</span>
+            <span>Value</span><span class="edit" aria-hidden="true">✎ edit</span>
             <JsonEditor v-model="value" name="Value" :mark="valueMark" :invalid="'syntax' in state && state.syntax.input === 'value'" @focus="load().catch(() => {})" />
           </label>
           <p class="hint"><span v-if="hint">ship_date is not a real date. Turn on Check formats to catch it.</span></p>
@@ -155,18 +161,18 @@ onMounted(async () => {
           <template v-else>
             <div class="verdict">
               <span class="imprint" :class="{ valid: state.result.valid }">{{ state.result.valid ? "Valid" : "Invalid" }}</span>
-              <div v-if="errors.length > 1" class="pages" :class="{ many: errors.length > 3 }">
+              <div class="pages" :class="{ some: errors.length > 1, many: errors.length > shown }">
                 <button aria-label="Previous error" @click="index = (index + errors.length - 1) % errors.length">←</button>
-                {{ index + 1 }}/{{ errors.length }}
+                {{ index + 1 }}/{{ errors.length || 1 }}
                 <button aria-label="Next error" @click="index = (index + 1) % errors.length">→</button>
               </div>
             </div>
-            <div v-if="errors.length" class="errors" :class="{ many: errors.length > 3 }">
-              <button v-for="(error, i) in errors" :key="i" :class="{ current: index === i }"
+            <div v-if="errors.length" class="errors">
+              <button v-for="(error, i) in errors.slice(from, from + shown)" :key="i" :class="{ current: index === from + i }"
                 @pointerenter="point(error)" @focus="point(error, true)" @click="pinned = error" @pointerleave="pointed = undefined" @blur="focused = undefined">
                 <span>{{ error.instanceLocation || "(root)" }}</span>
                 <span>{{ error.error }}</span>
-                <span>{{ error.keywordLocation }}</span>
+                <span :title="error.keywordLocation"><bdi>{{ error.keywordLocation }}</bdi></span>
               </button>
             </div>
           </template>
