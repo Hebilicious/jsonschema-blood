@@ -83,7 +83,7 @@ async function inspect() {
     if ("result" in report) verdict.value = report.result.valid;
     else status.value = "the schema did not compile.";
   } catch {
-    status.value = "could not load the tests.";
+    if (index === active.value && mode === tab.value) status.value = "could not load the tests.";
   }
 }
 function stop() {
@@ -126,7 +126,7 @@ async function check() {
     sweep = wave.value!.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 960 });
     sweep.onfinish = stop;
   } catch {
-    status.value = "could not run the tests.";
+    if (request === token) status.value = "could not run the tests.";
   }
 }
 function pick(event: PointerEvent | MouseEvent) {

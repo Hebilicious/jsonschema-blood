@@ -1,7 +1,7 @@
 import suiteUrl from "../playground/suite.json?url";
 import type { Validator } from "./playground.ts";
 
-export interface SuiteTest {
+interface SuiteTest {
   readonly name: string;
   readonly valid: boolean;
 }

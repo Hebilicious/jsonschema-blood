@@ -60,7 +60,7 @@ watch([tab, text], async (_, __, cleanup) => {
       <div class="format-scene">
         <template v-if="tab === 0">
           <Slider v-model="page" name="calendar" :text="date" :max="5" :inset=".1">
-            <svg viewBox="0 0 640 235" class="calendar" aria-hidden="true">
+            <svg viewBox="0 0 640 235" aria-hidden="true">
               <defs>
                 <linearGradient id="leaf" x2=".2" y2="1">
                   <stop stop-color="#888"/><stop offset=".17" stop-color="#f5f2e8"/><stop offset=".8" stop-color="#dfdcd6"/><stop offset="1" stop-color="#aaa"/>
@@ -96,7 +96,7 @@ watch([tab, text], async (_, __, cleanup) => {
         </template>
         <template v-else-if="tab === 1">
           <Slider v-model="minute" name="UTC minute" :text="time" :max="1439" dial>
-            <svg class="dial" viewBox="0 0 640 260" aria-hidden="true">
+            <svg viewBox="0 0 640 260" aria-hidden="true">
               <defs>
                 <radialGradient id="rim">
                   <stop stop-color="#090909"/><stop offset=".66" stop-color="#333"/><stop offset=".69" stop-color="#fff"/>

@@ -34,6 +34,7 @@ onMounted(() => {
   observer.observe(tool.value!);
 });
 onUnmounted(() => {
+  visible = false;
   observer.disconnect();
   size.disconnect();
   slam?.cancel();
@@ -62,6 +63,7 @@ function press() {
 function grab(e: PointerEvent) {
   if (e.button !== 0 || !e.isPrimary) return;
   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  slam?.cancel();
   drag = { start: e.clientX, origin: x.value };
 }
 function move(e: PointerEvent) {
@@ -122,7 +124,6 @@ function key(e: KeyboardEvent) {
         <div ref="tool">
           <svg ref="model" viewBox="0 0 560 326" aria-hidden="true">
             <defs>
-          <filter id="grain" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" result="noise"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="5" intercept="-2"/><feFuncG type="linear" slope="5" intercept="-2"/><feFuncB type="linear" slope="5" intercept="-2"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="overlay"/></filter>
               <radialGradient id="lacquer" cx=".28" cy=".18" r=".76">
                 <stop stop-color="#fff"/><stop offset=".12" stop-color="#fff"/><stop offset=".23" stop-color="#bbb"/>
                 <stop offset=".51" stop-color="#5e5e5e"/><stop offset=".72" stop-color="#171717"/><stop offset=".9" stop-color="#060606"/><stop offset="1" stop-color="#646464"/>
