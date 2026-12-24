@@ -6,7 +6,6 @@ import { loadSuite, runGroup, type Suite } from "../suite.ts";
 import { useVoice } from "../sound.ts";
 import type { Input } from "../playground.ts";
 import Tabs from "./Tabs.vue";
-import Blood from "./Blood.vue";
 
 const emit = defineEmits<{ open: [input: Input] }>();
 const tab = ref(0);
@@ -21,6 +20,7 @@ let sweep: Animation | undefined;
 let beat: number | undefined;
 let request = 0;
 const columns = computed(() => tab.value ? 45 : 64);
+const count = (n: number) => n.toLocaleString("en-US");
 const layout = computed(() => {
   const slots: number[] = [];
   const cells: number[] = [];
@@ -35,7 +35,7 @@ const layout = computed(() => {
     slots.push(-1);
     return path;
   });
-  return { cells, slots, files, rows: Math.ceil(cells.at(-1)! / columns.value) };
+  return { cells, slots, files, rows: Math.ceil((slots.length - 1) / columns.value) };
 });
 const group = computed(() => {
   let end = 0;
@@ -67,9 +67,9 @@ const actual = computed(() => {
 });
 
 const outcome = computed(() => {
+  if (!run.value && actual.value === undefined) return "";
   const pass = run.value?.passes[active.value] ?? (actual.value === selected.value.test.valid);
-  if (run.value && !pass && actual.value === undefined) return "failed";
-  return actual.value === undefined ? "checking" : (pass ? "pass" : "failed") + " · " + (actual.value ? "accepted" : "refused");
+  return pass ? "Passed: the value is " + (selected.value.test.valid ? "valid" : "invalid") : "Failed";
 });
 async function inspect() {
   const index = active.value;
@@ -81,9 +81,9 @@ async function inspect() {
     if (index !== active.value || mode !== tab.value) return;
     const report = validator.validate(selected.value.input);
     if ("result" in report) verdict.value = report.result.valid;
-    else status.value = "the schema did not compile.";
+    else status.value = "Could not run the tests";
   } catch {
-    if (index === active.value && mode === tab.value) status.value = "could not load the tests.";
+    if (index === active.value && mode === tab.value) status.value = "Could not load the tests";
   }
 }
 function stop() {
@@ -99,23 +99,24 @@ watch(tab, () => {
   run.value = undefined;
   verdict.value = undefined;
 });
-watch(active, inspect);
+watch(active, () => { if (!run.value) void inspect(); });
 
 async function check() {
   stop();
   const token = ++request;
-  status.value = "loading";
+  status.value = "Running";
+  let loaded = false;
   try {
     const [raw, validator] = await Promise.all([loadSuite(), loadValidator()]);
     if (request !== token) return;
     suite.value = raw;
+    loaded = true;
     const groups = raw.groups.filter(g => g.formats === Boolean(tab.value));
     const start = performance.now();
     const results = groups.map(g => runGroup(validator, raw, g));
     const ms = performance.now() - start;
     run.value = { ms, passes: results.flat() };
     status.value = "";
-    void inspect();
     play("wave");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let n = 0;
@@ -123,10 +124,10 @@ async function check() {
       if (++n > 11 || document.hidden) clearInterval(beat);
       else play("wave", n);
     }, 85);
-    sweep = wave.value!.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 960 });
+    sweep = wave.value!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 960 });
     sweep.onfinish = stop;
   } catch {
-    if (request === token) status.value = "could not run the tests.";
+    if (request === token) status.value = loaded ? "Could not run the tests" : "Could not load the tests";
   }
 }
 function pick(event: PointerEvent | MouseEvent) {
@@ -148,8 +149,7 @@ function key(e: KeyboardEvent) {
   e.preventDefault();
   active.value = Math.min(sheet.value.total - 1, Math.max(0, next));
 }
-async function open(e?: MouseEvent) {
-  if (e?.detail && !pick(e)) return;
+async function open() {
   const index = active.value;
   const mode = tab.value;
   if (!cases.value) await inspect();
@@ -159,16 +159,22 @@ async function open(e?: MouseEvent) {
 </script>
 
 <template>
-  <div>
-    <Tabs id="tests" name="tests" v-model="tab" :labels="['required', 'formats']" />
+  <div class="testing" data-unit>
+    <div class="tools">
+      <Tabs id="tests" name="Tests" v-model="tab" :labels="['Required', 'Formats']" />
+      <div class="pages">
+        <button aria-label="Previous test" @click="active = (active + sheet.total - 1) % sheet.total">←</button>
+        <button aria-label="Next test" @click="active = (active + 1) % sheet.total">→</button>
+      </div>
+    </div>
     <div role="tabpanel" id="tests" :aria-labelledby="'tests-' + tab">
-      <p class="cue">one punch per test. <button @click="check"><b>▸</b> run it.</button></p>
+      <p class="cue">One square is one test.</p>
       <div class="stock">
-        <button class="sheet" aria-describedby="case" :aria-label="`test ${active + 1} of ${sheet.total}. use arrow keys to choose, enter to open.`"
-          @pointermove="pick" @keydown="key" @click="open">
+        <button class="sheet" aria-describedby="case" :aria-label="`Test ${active + 1} of ${sheet.total}. Use arrow keys to choose, Enter to open.`"
+          @pointermove="pick" @keydown="key" @click="$event.detail ? pick($event) : open()">
           <svg :viewBox="`0 0 ${columns * 12} ${layout.rows * 12}`" preserveAspectRatio="none" aria-hidden="true">
-            <g id="perforations" stroke-width="6" stroke="currentColor">
-              <path v-for="(d, i) in layout.files" :key="i" :d="d" :opacity="i % 2 ? .63 : 1"/>
+            <g id="perforations" stroke-width="8" stroke="currentColor">
+              <path v-for="(d, i) in layout.files" :key="i" :d="d" :opacity="i % 2 ? .72 : 1"/>
             </g>
             <path :d="layout.files[group]" stroke="#e5d5bd" stroke-width="7"/>
             <g ref="wave" :opacity="run ? 1 : 0">
@@ -179,23 +185,25 @@ async function open(e?: MouseEvent) {
               </g>
             </g>
             <g :transform="`translate(${point.x} ${point.y})`">
-              <rect x="-2" y="-2" width="16" height="16" fill="none" stroke="#fff" stroke-width="1.75"/>
+              <rect x="-2" y="-2" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5"/>
               <rect v-if="!run" x="2" y="2" width="8" height="8" fill="#ff4059"/>
             </g>
           </svg>
         </button>
       </div>
-      <div class="result" role="status">
+      <button class="primary" @click="check"><span>Run {{ count(sheet.total) }} tests</span></button>
+      <div class="summary" role="status">
         <span v-if="status">{{ status }}</span>
-        <span v-else-if="run"><mark>{{ (run.passes.length - failures.length).toLocaleString("en-US") }} / {{ run.passes.length.toLocaleString("en-US") }}</mark> passed · {{ run.ms.toFixed(1) }} ms validation</span>
-        <span v-else>{{ sheet.total.toLocaleString("en-US") }} tests · {{ sheet.files.length }} files</span>
-        <button class="link" @click="open()">open in playground ↑</button>
+        <span v-else-if="run">{{ count(run.passes.length - failures.length) }} of {{ count(run.passes.length) }} passed in {{ run.ms.toFixed(1) }} ms</span>
+        <span v-else>{{ count(sheet.total) }} tests in {{ sheet.files.length }} files</span>
       </div>
-      <div class="case" id="case">
-        <span>{{ selected.file }}.json</span> / {{ selected.group }}<br>
-        <strong>{{ outcome }}</strong> · {{ selected.test.name }}
+      <div class="case" id="case" role="status">
+        <strong>{{ selected.file }}.json</strong>
+        <span>{{ selected.group }}</span>
+        <span>{{ selected.test.name }}</span>
+        <b>{{ outcome }}</b>
       </div>
-      <Blood :input="selected.input" />
+      <button class="secondary" @click="open()">Open in the playground ↑</button>
     </div>
   </div>
 </template>

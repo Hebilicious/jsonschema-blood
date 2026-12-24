@@ -1,6 +1,6 @@
 <script setup lang="ts" vapor>
 import { computed, onMounted, ref, watch } from "vue";
-import Blood from "./Blood.vue";
+import { data } from "../home.data.ts";
 import Tabs from "./Tabs.vue";
 import { jsonTokens } from "../json-tokens.ts";
 import { locate } from "../json-locate.ts";
@@ -13,16 +13,22 @@ import { data as examples } from "../playground.data.ts";
 const props = defineProps<{ test?: Input }>();
 const play = useVoice();
 const selected = ref(0);
+const side = ref(1);
+const index = ref(0);
+const preset = ref(true);
 const documents = ref<string>();
 const pointed = ref<BasicError>();
 const focused = ref<BasicError>();
-const marked = computed(() => pointed.value ?? focused.value);
+const pinned = ref<BasicError>();
+const marked = computed(() => pointed.value ?? focused.value ?? pinned.value);
 const first = examples[0]!;
 const schema = ref(first.schema);
 const value = ref(first.value);
 const formats = ref(first.formats);
 const state = ref<Report | { readonly loading: true } | { readonly failure: string }>(first.report);
 const copied = ref(false);
+const errors = computed(() => "result" in state.value ? state.value.result.errors ?? [] : []);
+const hint = computed(() => preset.value && selected.value === 0 && !formats.value && value.value === first.value);
 const input = computed<Input>(() => ({ schema: schema.value, value: value.value, formats: formats.value, documents: documents.value }));
 
 const valueMark = computed(() => marked.value && locate(value.value, marked.value.instanceLocation));
@@ -61,11 +67,13 @@ async function check() {
     }
     if (asked === input.value && validator) state.value = validator.validate(asked);
   } catch (error) {
-    if (asked === input.value) state.value = { failure: `The validator did not run: ${error instanceof Error ? error.message : String(error)}` };
+    if (asked === input.value) state.value = { failure: `Could not run the validator: ${error instanceof Error ? error.message : String(error)}` };
   }
 }
 
-function show(next: Input) {
+function show(next: Input, example = false) {
+  preset.value = example;
+  side.value = 1;
   documents.value = next.documents;
   schema.value = next.schema;
   value.value = next.value;
@@ -79,8 +87,11 @@ async function share() {
   copied.value = written && shared === input.value;
 }
 
+watch(index, i => { pinned.value = errors.value[i]; });
+
 watch(input, () => {
-  focused.value = pointed.value = undefined;
+  pinned.value = focused.value = pointed.value = undefined;
+  index.value = 0;
   copied.value = false;
   void check();
 });
@@ -102,7 +113,7 @@ onMounted(async () => {
       const suite = await loadSuite();
       if (before === input.value) show({ ...shared, documents: suite.documents });
     } catch {
-      if (before === input.value) state.value = { failure: "the suite did not load." };
+      if (before === input.value) state.value = { failure: "Could not load the tests" };
     }
   } else show(shared);
   document.getElementById("playground")?.scrollIntoView();
@@ -111,53 +122,59 @@ onMounted(async () => {
 
 <template>
   <div class="playground">
-    <div class="tools">
-      <Tabs name="examples" id="example" v-model="selected" :labels="examples.map(e => e.name)" @choose="i => show(examples[i])" />
-      <label><input v-model="formats" type="checkbox"> Check formats</label>
-      <button type="button" @click="share">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M9 9l5-5a4.25 4.25 0 0 1 6 6l-5 5M15 15l-5 5a4.25 4.25 0 0 1-6-6l5-5M8 16l8-8"/>
-        </svg>
-        {{ copied ? "Link copied" : "Copy link" }}
-      </button>
-    </div>
-    <div id="example" role="tabpanel" :aria-labelledby="'example-' + selected">
-      <p class="cue">edit either side. <b>▸</b> point at an error.</p>
-      <div class="editors">
-        <label>
-          <span>Schema</span>
-          <JsonEditor v-model="schema" :mark="schemaMark" :invalid="'schemaError' in state || ('syntax' in state && state.syntax.input === 'schema')" @focus="load().catch(() => {})" />
-        </label>
-        <label>
-          <span>Value</span>
-          <JsonEditor v-model="value" :mark="valueMark" :invalid="'syntax' in state && state.syntax.input === 'value'" @focus="load().catch(() => {})" />
-        </label>
+    <div data-unit>
+      <div class="tools">
+        <Tabs name="examples" id="example" v-model="selected" :labels="examples.map(e => e.name)" @choose="i => show(examples[i], true)" />
+        <label><input v-model="formats" type="checkbox"> Check formats</label>
+        <button class="secondary" type="button" @click="share">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 9l5-5a4.25 4.25 0 0 1 6 6l-5 5M15 15l-5 5a4.25 4.25 0 0 1-6-6l5-5M8 16l8-8"/>
+          </svg>
+          {{ copied ? "Link copied" : "Copy link" }}
+        </button>
       </div>
-      <div class="report" role="status">
-        <p v-if="'loading' in state" class="loading">Loading the validator</p>
-        <p v-else-if="'failure' in state">{{ state.failure }}</p>
-        <p v-else-if="'syntax' in state"><strong>The {{ state.syntax.input }} is not valid JSON</strong> at {{ lineAndColumn(state.syntax.input === "schema" ? schema : value, state.syntax.at) }}: expected {{ state.syntax.expected }}</p>
-        <p v-else-if="'schemaError' in state"><strong>The schema does not compile.</strong> <code>{{ state.schemaError.path || "(root)" }}</code> {{ state.schemaError.message }}</p>
-        <template v-else>
-          <p class="verdict" :class="{ valid: state.result.valid }">
-            <svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
-              <path d="M14 3h-2q-5 0-5 5v5l-3 3 3 3v5q0 5 5 5h2M34 3h2q5 0 5 5v5l3 3-3 3v5q0 5-5 5h-2"/>
-              <path v-if="state.result.valid" d="m15 15 6 6 12-12"/>
-              <path v-else d="m17 9 14 14m0-14L17 23"/>
-            </svg>{{ state.result.valid ? "Valid" : "Not valid" }}
-          </p>
-          <ul v-if="state.result.errors">
-            <li v-for="(error, index) in state.result.errors" :key="index">
-              <button @pointerenter="point(error)" @focus="point(error, true)" @click="point(error, true)" @pointerleave="pointed = undefined" @blur="focused = undefined">
-                <code>{{ error.instanceLocation || "(root)" }}</code>
+      <div id="example" role="tabpanel" :aria-labelledby="'example-' + selected">
+        <Tabs name="Editor" id="editors" v-model="side" :labels="['Schema', 'Value']" />
+        <div class="editors" id="editors" role="tabpanel" :aria-labelledby="'editors-' + side" :class="{ schema: !side, imported: !preset }">
+          <label>
+            <span>Schema</span>
+            <JsonEditor v-model="schema" name="Schema" :mark="schemaMark" :invalid="'schemaError' in state || ('syntax' in state && state.syntax.input === 'schema')" @focus="load().catch(() => {})" />
+          </label>
+          <label>
+            <span>Value</span>
+            <JsonEditor v-model="value" name="Value" :mark="valueMark" :invalid="'syntax' in state && state.syntax.input === 'value'" @focus="load().catch(() => {})" />
+          </label>
+          <p class="hint"><span v-if="hint">ship_date is not a real date. Turn on Check formats to catch it.</span></p>
+        </div>
+        <div class="report" role="status">
+          <p v-if="'loading' in state" class="loading">Loading the validator</p>
+          <p v-else-if="'failure' in state">{{ state.failure }}</p>
+          <p v-else-if="'syntax' in state">Invalid JSON in the {{ state.syntax.input }}, {{ lineAndColumn(state.syntax.input === "schema" ? schema : value, state.syntax.at) }}: expected {{ state.syntax.expected }}</p>
+          <p v-else-if="'schemaError' in state">Invalid schema at {{ state.schemaError.path || "(root)" }}: {{ state.schemaError.message }}</p>
+          <template v-else>
+            <div class="verdict">
+              <span class="imprint" :class="{ valid: state.result.valid }">{{ state.result.valid ? "Valid" : "Invalid" }}</span>
+              <div v-if="errors.length > 1" class="pages" :class="{ many: errors.length > 3 }">
+                <button aria-label="Previous error" @click="index = (index + errors.length - 1) % errors.length">←</button>
+                {{ index + 1 }}/{{ errors.length }}
+                <button aria-label="Next error" @click="index = (index + 1) % errors.length">→</button>
+              </div>
+            </div>
+            <div v-if="errors.length" class="errors" :class="{ many: errors.length > 3 }">
+              <button v-for="(error, i) in errors" :key="i" :class="{ current: index === i }"
+                @pointerenter="point(error)" @focus="point(error, true)" @click="pinned = error" @pointerleave="pointed = undefined" @blur="focused = undefined">
+                <span>{{ error.instanceLocation || "(root)" }}</span>
                 <span>{{ error.error }}</span>
-                <code>{{ error.keywordLocation }}</code>
+                <span>{{ error.keywordLocation }}</span>
               </button>
-            </li>
-          </ul>
-        </template>
+            </div>
+          </template>
+        </div>
       </div>
-      <Blood :input="input" :compact="'result' in state" :schema-mark="schemaMark" :value-mark="valueMark" validate />
+    </div>
+    <div class="blood">
+      <div :aria-hidden="formats" v-html="data.simple"></div>
+      <div :aria-hidden="!formats" v-html="data.strict"></div>
     </div>
   </div>
 </template>

@@ -68,5 +68,5 @@ function addCopyButtons() {
     </nav>
     <main id="content" tabindex="-1" :class="{ prose: page.path !== '/' }"><RouterView /></main>
   </div>
-  <footer><a href="/docs/">docs ↗</a><a :href="repository">GitHub ↗</a><a :href="repository + '/blob/main/LICENSE'">MIT licence ↗</a></footer>
+  <footer><a href="/docs/">Docs</a><a :href="repository">GitHub ↗</a><a :href="repository + '/blob/main/LICENSE'">MIT license ↗</a></footer>
 </template>

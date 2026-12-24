@@ -1,20 +1,26 @@
 <script setup lang="ts" vapor>
-import { onMounted, onUnmounted, ref } from "vue";
+import { onMounted, onUnmounted, ref, shallowRef } from "vue";
 import { useVoice } from "../sound.ts";
+import { slip } from "../exhibits/inputs.ts";
+import type { Report } from "../playground.ts";
+import { loadValidator } from "../validator.ts";
 
 const play = useVoice();
 const tool = ref<HTMLElement>();
 const surface = ref<HTMLCanvasElement>();
 const model = ref<SVGSVGElement>();
-const x = ref(0);
-const prints = ref([{ id: 0, x: 0, angle: 0 }]);
-let drag: { start: number; origin: number } | undefined;
+const fields = [
+  { key: "sku", values: ["abc-7", "ABC-7"], rule: "three capitals, a dash, digits" },
+  { key: "price", values: [19.999, 19.99], rule: "a multiple of 0.01" },
+];
+const choices = ref([0, 0]);
+const result = shallowRef<Extract<Report, { result: unknown }>["result"]>();
+const message = ref("");
+let request = 0;
 let slam: Animation | undefined;
-const id = ref(0);
 let visible = false;
 let observer: IntersectionObserver;
 let size: ResizeObserver;
-const limit = (n: number) => Math.max(-104, Math.min(104, Math.round(n)));
 
 onMounted(() => {
   async function texture() {
@@ -34,95 +40,67 @@ onMounted(() => {
   observer.observe(tool.value!);
 });
 onUnmounted(() => {
+  request++;
   visible = false;
   observer.disconnect();
   size.disconnect();
   slam?.cancel();
 });
 
-function press() {
+function change(i: number) {
+  request++;
   slam?.cancel();
-  const position = x.value;
-  const angle = Math.random() * 8 - 4;
-  const print = () => {
-    prints.value = [...prints.value.slice(-4), { x: position, angle, id: ++id.value }];
-    if (visible) play("stamp");
-  };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return print();
-  const impact = `translateY(31%) rotate(${angle}deg) scaleY(.95)`;
-  const head = tool.value!;
-  slam = head.animate([
-    { transform: "translateY(-3%) rotate(-3deg)" },
-    { transform: impact, easing: "ease-out" },
-  ], { duration: 104, easing: "ease-in" });
-  slam.onfinish = () => {
-    print();
-    if (visible) slam = head.animate([{ transform: impact }, { transform: "translateY(-3%)", offset: .76 }, { transform: "none" }], { duration: 290, easing: "ease-out" });
-  };
+  result.value = undefined;
+  message.value = "";
+  choices.value[i] = 1 - choices.value[i]!;
+  play("paper");
 }
-function grab(e: PointerEvent) {
-  if (e.button !== 0 || !e.isPrimary) return;
-  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+async function press() {
+  const token = ++request;
   slam?.cancel();
-  drag = { start: e.clientX, origin: x.value };
-}
-function move(e: PointerEvent) {
-  if (!drag || !e.isPrimary) return;
-  x.value = limit(drag.origin + (e.clientX - drag.start) * 560 / (e.currentTarget as HTMLElement).clientWidth);
-}
-function release(e: PointerEvent) {
-  if (!drag || !e.isPrimary) return;
-  move(e);
-  drag = undefined;
-  press();
-}
-function key(e: KeyboardEvent) {
-  if (e.key === " " || e.key === "Enter") {
-    e.preventDefault();
-    if (!e.repeat) press();
-    return;
+  result.value = undefined;
+  message.value = "Loading the validator";
+  try {
+    const validator = await loadValidator();
+    if (token !== request) return;
+    const value = Object.fromEntries(fields.map((field, i) => [field.key, field.values[choices.value[i]!]]));
+    const report = validator.validate({ schema: JSON.stringify(slip), value: JSON.stringify(value), formats: false });
+    if (!("result" in report)) throw Error();
+    const print = () => {
+      if (token !== request) return;
+      result.value = report.result;
+      message.value = "";
+      if (visible) play("stamp");
+    };
+    if (!visible || matchMedia("(prefers-reduced-motion: reduce)").matches) return print();
+    const impact = "translateY(31%) rotate(-4deg) scaleY(.96)";
+    slam = tool.value!.animate([{ transform: "translateY(-4%)" }, { transform: impact }], { duration: 125, easing: "ease-in" });
+    slam.onfinish = () => {
+      print();
+      if (visible && token === request) slam = tool.value!.animate([{ transform: impact }, { transform: "translateY(-4%)", offset: .7 }, { transform: "none" }], { duration: 260, easing: "ease-out" });
+    };
+  } catch (error) {
+    if (token === request) message.value = "Could not run the validator: " + String(error);
   }
-  const next = { ArrowLeft: -13, ArrowDown: -13, ArrowRight: 13, ArrowUp: 13, Home: -208, End: 208 }[e.key];
-  if (next === undefined) return;
-  e.preventDefault();
-  x.value = limit(x.value + next);
 }
 </script>
 
 <template>
-  <div class="bench">
-    <div class="press" tabindex="0" role="slider" aria-label="rubber stamp" aria-describedby="press-help"
-      aria-valuemin="-104" aria-valuemax="104" :aria-valuenow="x" :aria-valuetext="x ? Math.abs(x) + (x > 0 ? ' right' : ' left') : 'centre'"
-      @pointerdown="grab" @pointermove="move" @pointerup="release" @pointercancel="drag = undefined" @keydown="key" @click="!$event.detail && press()">
-      <svg viewBox="0 0 560 470" aria-hidden="true">
+  <div class="bench" data-unit>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
           <filter id="grain" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" result="noise"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="5" intercept="-2"/><feFuncG type="linear" slope="5" intercept="-2"/><feFuncB type="linear" slope="5" intercept="-2"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="overlay"/></filter>
-          <filter id="rough" x="-10%" y="-20%" width="120%" height="140%">
-            <feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="3" result="noise"/>
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
-          </filter>
           <filter id="press" x="-6%" y="-8%" width="112%" height="116%" color-interpolation-filters="sRGB">
             <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="11" result="grain"/>
-            <feDisplacementMap in="SourceGraphic" in2="grain" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="print"/>
-            <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  13 0 0 0 -3.7"/>
+            <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="print"/>
+            <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  13 0 0 0 -3.3"/>
             <feComposite in="print" operator="in"/>
           </filter>
-          <g id="proof" fill="none" stroke="#fc354f">
-            <rect x="-114" y="-53" width="228" height="106" rx="6" stroke-width="8"/>
-            <rect x="-104" y="-43" width="208" height="86" rx="2" stroke-width="2"/>
-            <path d="M-41-30h-9q-15 0-15 13v7q0 10-14 10 14 0 14 10v7q0 13 15 13h9M41-30h9q15 0 15 13v7q0 10 14 10-14 0-14 10v7q0 13-15 13h-9" stroke-width="12"/>
-            <path d="M-31-2l21 21 40-41" stroke-width="17"/>
-          </g>
         </defs>
-        <path d="M42 54h18m-9-9v18m449-9h18m-9-9v18M42 408h18m-9-9v18m449-9h18m-9-9v18" stroke="#857d78"/>
-        <g v-for="(print,i) in prints" :key="print.id" :transform="`translate(${280 + print.x} 367) rotate(${print.angle})`" :opacity=".46 ** (prints.length - i - 1)">
-          <use href="#proof" transform="matrix(1 -.27 .9 .58 0 0)" filter="url(#press)"/>
-        </g>
-        <path :transform="`translate(${x} 0)`" stroke="#aaa39c" stroke-dasharray="2 5" opacity=".65" d="M113 250v117m102-60v122m232-212v150"/>
-      </svg>
-      <div class="head" :style="{ left: x / 5.6 + '%' }">
-        <div ref="tool">
-          <svg ref="model" viewBox="0 0 560 326" aria-hidden="true">
+    </svg>
+    <button class="head" aria-label="Rubber stamp" @click="press">
+      <span ref="tool">
+          <svg ref="model" viewBox="96 4 368 316" aria-hidden="true">
             <defs>
               <radialGradient id="lacquer" cx=".28" cy=".18" r=".76">
                 <stop stop-color="#fff"/><stop offset=".12" stop-color="#fff"/><stop offset=".23" stop-color="#bbb"/>
@@ -162,9 +140,27 @@ function key(e: KeyboardEvent) {
             </g>
           </svg>
           <canvas ref="surface" hidden aria-hidden="true"></canvas>
-        </div>
+      </span>
+    </button>
+    <div class="slip paper">
+      <div class="receipt">
+        <span class="barcode"></span>
+        <span v-if="result" class="imprint" :class="{ valid: result.valid }">{{ result.valid ? "Valid" : "Invalid" }}</span>
       </div>
+      <button v-for="(field, i) in fields" :key="field.key" :class="{ wrong: result?.errors?.some(e => e.instanceLocation === '/' + field.key) }"
+        :aria-pressed="!!choices[i]" @click="change(i)">
+        <span>{{ field.key }}</span>
+        <b>{{ field.values[choices[i]] }} <span aria-hidden="true">⇄</span></b>
+        <span>{{ field.rule }}</span>
+      </button>
     </div>
-    <p class="cue" id="press-help"><b>▸</b> drag the stamp. press to print.<span class="sr"> use arrow keys to move and space to print.</span><span role="status" class="sr">{{ id }} prints</span></p>
+    <button class="primary" @click="press">Check the order</button>
+    <p role="status">
+      <span class="sr" v-if="result">{{ result.valid ? "Valid" : "Invalid" }}. </span>
+      <span v-if="result?.valid">Every rule holds.</span>
+      <span v-else-if="result">Click a red field to fix it, then check again.</span>
+      <span v-else-if="message">{{ message }}</span>
+      <span v-else>Two fields, two rules. Is this order valid?</span>
+    </p>
   </div>
 </template>

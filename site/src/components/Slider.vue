@@ -1,18 +1,12 @@
 <script setup lang="ts" vapor>
-const props = defineProps<{ name: string; text: string; max: number; inset?: number; dial?: boolean }>();
+const props = defineProps<{ name: string; text: string; max: number; inset: number }>();
 const step = defineModel<number>({ required: true });
 function move(event: PointerEvent) {
   const el = event.currentTarget as HTMLElement;
   if (!el.hasPointerCapture(event.pointerId)) return;
   const box = el.getBoundingClientRect();
-  const inset = props.inset ?? 0;
-  let position = ((event.clientX - box.left) / box.width - inset) / (1 - 2 * inset);
-  if (props.dial) {
-    const x = event.clientX - box.left - box.width / 2;
-    const y = event.clientY - box.top - box.height * 135 / 260;
-    if (Math.hypot(x, y) < box.height * .1) return;
-    position = .5 + Math.atan2(x, -y) / (1.5 * Math.PI);
-  }
+  const inset = props.inset;
+  const position = ((event.clientX - box.left) / box.width - inset) / (1 - 2 * inset);
   step.value = Math.max(0, Math.min(props.max, Math.round(position * props.max)));
 }
 function start(event: PointerEvent) {
