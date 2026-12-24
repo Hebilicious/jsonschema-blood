@@ -1,6 +1,6 @@
 ---
 title: Validation and output
-description: Compile schemas, handle schema errors, read validation errors and produce Basic output.
+description: Compile schemas, handle schema errors, read validation errors, and produce Basic output.
 ---
 
 # Validation and output
@@ -23,27 +23,30 @@ try {
 /type: unknown JSON Schema type: strnig
 ```
 
-An invalid regular expression in `pattern`, a `$ref` that leads nowhere and a negative `minLength` are caught here too, before you check any value. Unknown keywords are allowed, as the specification requires, so a misspelled keyword such as `"minLenght"` compiles and does nothing.
+An invalid regular expression in `pattern`, a `$ref` that leads nowhere, and a negative `minLength` are caught here too, before you check any value. Unknown keywords are allowed, as the specification requires, so a misspelled keyword such as `"minLenght"` compiles and does nothing.
 
 `Schema.compile_with` takes a second argument, `CompileOptions`:
 
 | Field | Default | Effect |
 | --- | --- | --- |
 | `registry` | `.None` | Other schema documents that `$ref` can reach. See [Registry and $ref](/docs/registry/) |
-| `format_assertion` | `false` | Makes `format` reject values. See [Formats](/docs/formats/) |
+| `format_assertion` | `false` | Checks strings against `format`. See [Formats](/docs/formats/) |
 
 ## Validate a value
 
 ```blood
-let schema = jsonschema.Schema.compile(std.json.Value.parse(r##"{
+let schema = std.json.Value.parse(r##"{
+    "type": "object",
+    "required": ["sku", "price"],
     "properties": {
         "sku": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]+$" },
         "price": { "type": "number", "multipleOf": 0.01 }
     }
-}"##)?)?
+}"##)?
+let compiled = jsonschema.Schema.compile(schema)?
 
 let order = std.json.Value.parse(r##"{ "sku": "abc-7", "price": 19.999 }"##)?
-let result = schema.validate(order)
+let result = compiled.validate(order)
 assert !result.valid
 ```
 
@@ -51,11 +54,11 @@ assert !result.valid
 
 | Field | Content |
 | --- | --- |
-| `instance_path` | JSON Pointer to the value that failed. Empty for the whole document |
+| `instance_path` | JSON Pointer to the value that failed. Empty when it is the whole value |
 | `schema_path` | JSON Pointer to the keyword, following each `$ref` on the way |
 | `absolute_keyword_location` | URI of the keyword, `.Some` only when a reference led to it |
 | `keyword` | The keyword, such as `minimum` |
-| `message` | A sentence for people. Match on `keyword` in code |
+| `message` | What went wrong, for a person to read. In code, match on `keyword` |
 
 Both error types have a `format` function and implement `std.Show`.
 
