@@ -33,4 +33,4 @@ In `time` and `date-time`, a leap second is valid only at 23:59:60 UTC. `hostnam
 
 ## Unknown formats
 
-All 19 formats defined by Draft 2020-12 are checked when `format_assertion` is `true`. Any format name outside that set always passes, as the specification requires.
+All 19 formats defined by Draft 2020-12 are checked when `format_assertion` is `true`. Unknown format names are accepted without error (the Draft 2020-12 `format-assertion` vocabulary specifies rejecting unknown formats, which this package does not currently enforce).

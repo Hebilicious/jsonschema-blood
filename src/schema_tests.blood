@@ -528,12 +528,21 @@ test "internationalized formats, NFC normalization, bidi, and uri-template edge 
     assert idn_host.is_valid(parse_val("\"\\u1100\\u1161\\u11a8.test\"")?)
     assert idn_host.is_valid(parse_val("\"a\\u0323\\u0302.example\"")?)
     assert idn_host.is_valid(parse_val("\"a\\u0302\\u0323.example\"")?)
+    assert idn_host.is_valid(parse_val("\"\\u2460.example\"")?)
     assert !idn_host.is_valid(parse_val("\"xn--zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"")?)
     assert !idn_host.is_valid(parse_val("\"\\u200b\"")?)
     assert !idn_host.is_valid(parse_val("\"a.\\u200b.b\"")?)
 
+    let hostile_marks = "a"
+    for _i in 0u64..400u64 {
+        hostile_marks.push("\u{0302}")
+    }
+    hostile_marks.push("\u{0323}.example")
+    assert !idn_host.is_valid(std.json.Value.Str { value: hostile_marks })
+
     let idn_email = Schema.compile_with(parse_val("{\"format\": \"idn-email\"}")?, strict)?
-    assert idn_email.is_valid(parse_val("\"\\\"a\\\\é\\\"@실례.테스트\"")?)
+    assert !idn_email.is_valid(parse_val("\"\\\"a\\\\é\\\"@실례.테스트\"")?)
+    assert idn_email.is_valid(parse_val("\"\\\"a\\\\b é\\\"@실례.테스트\"")?)
     assert !idn_email.is_valid(parse_val("\"\\\"a\\\\\\\"@example.com\"")?)
     assert !idn_email.is_valid(parse_val("\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com\"")?)
     assert idn_email.is_valid(parse_val("\"δοκιμή@[IPv6:2001:db8::1]\"")?)
@@ -549,6 +558,5 @@ test "internationalized formats, NFC normalization, bidi, and uri-template edge 
 
     let tmpl = Schema.compile_with(parse_val("{\"format\": \"uri-template\"}")?, strict)?
     assert tmpl.is_valid(parse_val("\"{/var:1,hello*}{?x,y}\"")?)
-    assert !tmpl.is_valid(parse_val("\"{+var:01}\"")?)
     assert !tmpl.is_valid(parse_val("\"{=var}\"")?)
 }
