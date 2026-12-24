@@ -1,0 +1,54 @@
+project:
+  title: "jsonschema-blood"
+  description: "Pure-Blood JSON Schema Draft 2020-12 validator."
+
+tasks:
+  fetch:
+    description: "Fetch and verify locked Blood dependencies."
+    command: "blood"
+    args: ["pkg", "fetch"]
+    inputs: ["package.lock", "package.blood"]
+    toolchains: ["system"]
+    options:
+      cache: false
+
+  check:
+    deps: ["fetch"]
+    description: "Type-check and verify the jsonschema package."
+    command: "blood"
+    args: ["--db", ".blood/check", "check"]
+    inputs: ["package.blood", "package.lock", "src/**/*.blood"]
+    toolchains: ["system"]
+
+  lint:
+    deps: ["fetch"]
+    description: "Lint the jsonschema package with zero findings allowed."
+    script: >-
+      blood --db .blood/lint check
+      && out="$(blood --db .blood/lint lint jsonschema)"
+      && { test "$out" = "ok: 0 lint findings" || { printf '%s\n' "$out" >&2; false; }; }
+    inputs: ["package.blood", "package.lock", "src/**/*.blood"]
+    toolchains: ["system"]
+
+  test:
+    deps: ["fetch"]
+    description: "Run all unit tests and the official JSON Schema Draft 2020-12 Test Suite."
+    command: "blood"
+    args: ["--db", ".blood/test", "test", "jsonschema", "-k", "jsonschema."]
+    inputs: ["package.blood", "package.lock", "src/**/*.blood", "testdata/**/*"]
+    toolchains: ["system"]
+
+  kazix:
+    description: "Verify kazix.pkl and version files."
+    command: "kazix"
+    args: ["versions", "check"]
+    inputs: ["kazix.pkl", "package.blood"]
+    toolchains: ["system"]
+
+  verify:
+    deps: ["check", "lint", "test", "kazix"]
+    description: "Run all repository verification checks."
+    command: "true"
+    toolchains: ["system"]
+    options:
+      cache: false

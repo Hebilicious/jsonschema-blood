@@ -1,0 +1,16 @@
+projects:
+  sources:
+    jsonschema: "."
+
+defaultProject: "jsonschema"
+telemetry: false
+
+vcs:
+  defaultBranch: "main"
+  provider: "github"
+
+hasher:
+  ignorePatterns:
+    - "**/.blood/**"
+    - "**/.tmp/**"
+    - "**/.worktrees/**"
