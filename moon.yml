@@ -38,6 +38,16 @@ tasks:
     inputs: ["package.blood", "package.lock", "src/**/*.blood", "testdata/**/*"]
     toolchains: ["system"]
 
+  smoke-install:
+    deps: ["fetch"]
+    description: "Smoke-test installing jsonschema as an external .Git Blood dependency."
+    command: "nu"
+    args: ["scripts/test-git-install.nu"]
+    inputs: ["package.blood", "package.lock", "src/**/*.blood", "scripts/test-git-install.nu"]
+    toolchains: ["system"]
+    options:
+      cache: false
+
   kazix:
     description: "Verify kazix.pkl and version files."
     command: "kazix"
@@ -46,7 +56,7 @@ tasks:
     toolchains: ["system"]
 
   verify:
-    deps: ["check", "lint", "test", "kazix"]
+    deps: ["check", "lint", "test", "smoke-install", "kazix"]
     description: "Run all repository verification checks."
     command: "true"
     toolchains: ["system"]
