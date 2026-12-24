@@ -12,7 +12,7 @@ Pages are in `pages/`. `%VERSION%` in a page becomes the version in `package.blo
 
 ## Deployment
 
-[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) runs `site/scripts/cloudflare.sh`. A push to `main` deploys production. A push to any other branch deploys a preview at `https://<branch>-jsonschema-blood.hebilicious.workers.dev`. A build starts only when a commit changes `site/`, `package.blood`, or the toolchain and workspace files.
+[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) runs `site/scripts/cloudflare.sh`. A push to `main` deploys production. A push to any other branch deploys a preview at `https://<branch>-jsonschema-blood.hebilicious.workers.dev`. A build starts only when a commit changes `site/`, `package.blood`, or the toolchain and workspace files. The build variable `SKIP_DEPENDENCY_INSTALL=1` turns off the install that Workers Builds runs by itself, because its pnpm is older than the one in `.prototools` and the script installs the dependencies.
 
 ## Vue patches
 
