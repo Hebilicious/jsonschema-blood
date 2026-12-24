@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Read moon version from .prototools
+        id: moon-version
+        run: echo "version=$(sed -n 's/^moon = "\([^"]*\)"/\1/p' .prototools)" >> "$GITHUB_OUTPUT"
+
+      - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+        env:
+          PROTO_GITHUB_TOKEN: ${{ github.token }}
+        with:
+          auto-install: false
+          cache: true
+          cache-version: ci-v1
+          moon-version: ${{ steps.moon-version.outputs.version }}
+
+      - name: Install proto tools
+        run: |
+          for tool in moon blood kazix pkl nu; do
+            proto install --yes --quiet "$tool"
+            bin_path="$(proto bin --reporter text "$tool" 2>/dev/null || true)"
+            if [ -z "$bin_path" ] || [ ! -x "$bin_path" ]; then
+              proto install --yes --quiet --force "$tool"
+            fi
+          done
+
+      - name: Ensure clang is installed for Blood
+        run: |
+          if ! command -v clang > /dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
+          fi
+
+      - name: Cache Blood packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/blood/pkgs
+          key: blood-pkgs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.lock') }}
+          restore-keys: blood-pkgs-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Verify repository
+        run: moon run verify
