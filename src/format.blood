@@ -6,11 +6,16 @@ priv fn check_format(fmt: str, value: str) -> bool {
     if fmt == "time" { return is_valid_time(value) }
     if fmt == "duration" { return is_valid_duration(value) }
     if fmt == "email" { return is_valid_email(value) }
+    if fmt == "idn-email" { return is_valid_idn_email(value) }
     if fmt == "hostname" { return is_valid_hostname(value) }
+    if fmt == "idn-hostname" { return is_valid_idn_hostname(value) }
     if fmt == "ipv4" { return is_valid_ipv4(value) }
     if fmt == "ipv6" { return is_valid_ipv6(value) }
     if fmt == "uri" { return is_valid_uri(value) }
     if fmt == "uri-reference" { return is_valid_uri_reference(value) }
+    if fmt == "iri" { return is_valid_iri(value) }
+    if fmt == "iri-reference" { return is_valid_iri_reference(value) }
+    if fmt == "uri-template" { return is_valid_uri_template(value) }
     if fmt == "uuid" { return is_valid_uuid(value) }
     if fmt == "json-pointer" { return is_valid_json_pointer(value) }
     if fmt == "relative-json-pointer" { return is_valid_relative_json_pointer(value) }
@@ -549,89 +554,49 @@ priv fn check_zwnj_context(u: Vec<u32>, pos: u64) -> bool {
     false
 }
 
-priv fn is_valid_idna_a_label(s: str, start: u64, end: u64) -> bool {
-    let encoded = s[(start + 4u64)..end].clone()
-    let .Some(u) = decode_punycode(encoded) else { return false }
-    let ulen = u.len()
-    if ulen == 0u64 { return false }
-    if u[0u64] == 45u32 || u[ulen - 1u64] == 45u32 { return false }
-    if ulen >= 4u64 && u[2u64] == 45u32 && u[3u64] == 45u32 { return false }
-    if is_idna_combining_mark(u[0u64]) { return false }
-
-    let has_arabic_indic = false
-    let has_ext_arabic_indic = false
-    let has_katakana_mid_dot = false
-    let has_cjk_for_mid_dot = false
-
-    for i in 0..ulen {
-        let c = u[i]
-        if c < 0x80u32 {
-            if !((c >= 97u32 && c <= 122u32) || (c >= 48u32 && c <= 57u32) || c == 45u32) {
-                return false
-            }
-        } else {
-            if c <= 0x9Fu32 || (c >= 0xD800u32 && c <= 0xDFFFu32) || c > 0x10FFFFu32 {
-                return false
-            }
-            if (c & 0xFFFFu32) >= 0xFFFEu32 || (c >= 0xFDD0u32 && c <= 0xFDEFu32) {
-                return false
-            }
-            if in_char_ranges(regex.ucd.general_ranges("Cc"), c)
-                || in_char_ranges(regex.ucd.general_ranges("Cs"), c)
-                || in_char_ranges(regex.ucd.general_ranges("Co"), c)
-                || in_char_ranges(regex.ucd.general_ranges("Cn"), c)
-            {
-                return false
-            }
-        }
-        if is_idna_disallowed_exception(c) { return false }
-        if c == 0x00B7u32 {
-            if i == 0u64 || i + 1u64 >= ulen { return false }
-            if u[i - 1u64] != 0x006Cu32 || u[i + 1u64] != 0x006Cu32 { return false }
-        } else if c == 0x0375u32 {
-            if i + 1u64 >= ulen || !regex.ucd.in_script("Greek", u[i + 1u64]) { return false }
-        } else if c == 0x05F3u32 || c == 0x05F4u32 {
-            if i == 0u64 || !regex.ucd.in_script("Hebrew", u[i - 1u64]) { return false }
-        } else if c == 0x30FBu32 {
-            has_katakana_mid_dot = true
-        } else if c >= 0x0660u32 && c <= 0x0669u32 {
-            has_arabic_indic = true
-        } else if c >= 0x06F0u32 && c <= 0x06F9u32 {
-            has_ext_arabic_indic = true
-        } else if c == 0x200Cu32 {
-            if !check_zwnj_context(u, i) { return false }
-        } else if c == 0x200Du32 {
-            if i == 0u64 || !is_unicode_virama(u[i - 1u64]) { return false }
-        }
-
-        if regex.ucd.in_script("Hiragana", c)
-            || regex.ucd.in_script("Katakana", c)
-            || regex.ucd.in_script("Han", c)
-        {
-            has_cjk_for_mid_dot = true
-        }
+priv fn ascii_lowercase_slice(s: str, start: u64, end: u64) -> Option<str> {
+    let out: Vec<u8> = Vec.with_capacity(end - start)
+    for i in start..end {
+        let b = s.byte(i)
+        out.push(if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b })
     }
-
-    if has_arabic_indic && has_ext_arabic_indic { return false }
-    if has_katakana_mid_dot && !has_cjk_for_mid_dot { return false }
-    true
+    try {
+        .Some(std.text.from_utf8_slice(out)?)
+    } catch {
+        std.Malformed { .. } => .None,
+    }
 }
 
 priv fn is_valid_hostname(s: str) -> bool {
     if !is_valid_hostname_basic(s) { return false }
     let n = s.len()
     let pos: u64 = 0u64
+    let has_a_label = false
+    let u_labels: Vec<Vec<u32>> = []
     while pos < n {
         let label_start = pos
         while pos < n && s.byte(pos) != 46u8 {
             pos = pos + 1u64
         }
         if is_xn_prefix(s, label_start, pos) {
-            if !is_valid_idna_a_label(s, label_start, pos) { return false }
+            has_a_label = true
+            let .Some(lower) = ascii_lowercase_slice(s, label_start + 4u64, pos) else { return false }
+            let .Some(u) = decode_and_verify_a_label(lower) else { return false }
+            u_labels.push(u)
+        } else {
+            let lbl: Vec<u32> = Vec.with_capacity(pos - label_start)
+            for i in label_start..pos {
+                let b = s.byte(i)
+                lbl.push((if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }).to_u32())
+            }
+            u_labels.push(lbl)
         }
         if pos < n {
             pos = pos + 1u64
         }
+    }
+    if has_a_label {
+        return check_bidi_domain(u_labels)
     }
     true
 }
@@ -1017,4 +982,452 @@ priv fn is_valid_regex(s: str) -> bool {
     } catch {
         regex.Refused { .. } => false,
     }
+}
+
+priv fn decode_utf8_at(s: str, i: u64) -> Option<(u32, u64)> {
+    let n = s.len()
+    if i >= n { return .None }
+    let b0 = s.byte(i)
+    if b0 < 0x80u8 {
+        return .Some((b0.to_u32(), i + 1u64))
+    }
+    if b0 >= 0xC2u8 && b0 <= 0xDFu8 {
+        if i + 1u64 >= n { return .None }
+        let b1 = s.byte(i + 1u64)
+        if (b1 & 0xC0u8) != 0x80u8 { return .None }
+        let cp = ((b0 & 0x1Fu8).to_u32() << 6u32) | (b1 & 0x3Fu8).to_u32()
+        return .Some((cp, i + 2u64))
+    }
+    if b0 >= 0xE0u8 && b0 <= 0xEFu8 {
+        if i + 2u64 >= n { return .None }
+        let b1 = s.byte(i + 1u64)
+        let b2 = s.byte(i + 2u64)
+        if (b1 & 0xC0u8) != 0x80u8 || (b2 & 0xC0u8) != 0x80u8 { return .None }
+        let cp = ((b0 & 0x0Fu8).to_u32() << 12u32) | ((b1 & 0x3Fu8).to_u32() << 6u32) | (b2 & 0x3Fu8).to_u32()
+        if cp < 0x800u32 || (cp >= 0xD800u32 && cp <= 0xDFFFu32) { return .None }
+        return .Some((cp, i + 3u64))
+    }
+    if b0 >= 0xF0u8 && b0 <= 0xF4u8 {
+        if i + 3u64 >= n { return .None }
+        let b1 = s.byte(i + 1u64)
+        let b2 = s.byte(i + 2u64)
+        let b3 = s.byte(i + 3u64)
+        if (b1 & 0xC0u8) != 0x80u8 || (b2 & 0xC0u8) != 0x80u8 || (b3 & 0xC0u8) != 0x80u8 { return .None }
+        let cp = ((b0 & 0x07u8).to_u32() << 18u32) | ((b1 & 0x3Fu8).to_u32() << 12u32) | ((b2 & 0x3Fu8).to_u32() << 6u32) | (b3 & 0x3Fu8).to_u32()
+        if cp < 0x10000u32 || cp > 0x10FFFFu32 { return .None }
+        return .Some((cp, i + 4u64))
+    }
+    .None
+}
+
+priv fn is_ucschar(c: u32) -> bool {
+    (c >= 0xA0u32 && c <= 0xD7FFu32)
+        || (c >= 0xF900u32 && c <= 0xFDCFu32)
+        || (c >= 0xFDF0u32 && c <= 0xFFEFu32)
+        || (c >= 0x10000u32 && c <= 0xDFFFDu32 && (c & 0xFFFFu32) <= 0xFFFDu32)
+        || (c >= 0xE1000u32 && c <= 0xEFFFDu32)
+}
+
+priv fn is_iprivate(c: u32) -> bool {
+    (c >= 0xE000u32 && c <= 0xF8FFu32)
+        || (c >= 0xF0000u32 && c <= 0xFFFFDu32)
+        || (c >= 0x100000u32 && c <= 0x10FFFDu32)
+}
+
+priv fn is_uri_template_literal_ascii(b: u8) -> bool {
+    b == 0x21u8
+        || (b >= 0x23u8 && b <= 0x24u8)
+        || (b >= 0x26u8 && b <= 0x3Bu8)
+        || b == 0x3Du8
+        || (b >= 0x3Fu8 && b <= 0x5Bu8)
+        || b == 0x5Du8
+        || b == 0x5Fu8
+        || (b >= 0x61u8 && b <= 0x7Au8)
+        || b == 0x7Eu8
+}
+
+priv fn is_uri_template_operator(b: u8) -> bool {
+    b == 43u8 || b == 35u8 || b == 46u8 || b == 47u8 || b == 59u8 || b == 63u8 || b == 38u8
+}
+
+priv fn is_uri_template_varchar_single(b: u8) -> bool {
+    is_ascii_alpha(b) || is_ascii_digit(b) || b == 95u8
+}
+
+priv fn parse_uri_template_expression(s: str, start: u64) -> Option<u64> {
+    let n = s.len()
+    let pos = start + 1u64
+    if pos >= n { return .None }
+    if is_uri_template_operator(s.byte(pos)) {
+        pos = pos + 1u64
+        if pos >= n { return .None }
+    }
+
+    loop {
+        let var_start = pos
+        let prev_dot = false
+        while pos < n {
+            let b = s.byte(pos)
+            if b == 37u8 {
+                if !check_pct(s, pos, n) { return .None }
+                pos = pos + 3u64
+                prev_dot = false
+            } else if is_uri_template_varchar_single(b) {
+                pos = pos + 1u64
+                prev_dot = false
+            } else if b == 46u8 {
+                if pos == var_start || prev_dot { return .None }
+                pos = pos + 1u64
+                prev_dot = true
+            } else {
+                break
+            }
+        }
+        if pos == var_start || prev_dot { return .None }
+        if pos >= n { return .None }
+
+        let mod_b = s.byte(pos)
+        if mod_b == 42u8 {
+            pos = pos + 1u64
+        } else if mod_b == 58u8 {
+            pos = pos + 1u64
+            if pos >= n { return .None }
+            let first = s.byte(pos)
+            if first < 49u8 || first > 57u8 { return .None }
+            pos = pos + 1u64
+            let digits: u64 = 1u64
+            while pos < n && is_ascii_digit(s.byte(pos)) {
+                digits = digits + 1u64
+                if digits > 4u64 { return .None }
+                pos = pos + 1u64
+            }
+        }
+
+        if pos >= n { return .None }
+        let sep = s.byte(pos)
+        if sep == 125u8 {
+            return .Some(pos + 1u64)
+        }
+        if sep != 44u8 { return .None }
+        pos = pos + 1u64
+    }
+}
+
+priv fn is_valid_uri_template(s: str) -> bool {
+    let n = s.len()
+    let pos: u64 = 0u64
+    while pos < n {
+        let b = s.byte(pos)
+        if b == 123u8 {
+            let .Some(next_pos) = parse_uri_template_expression(s, pos) else { return false }
+            pos = next_pos
+        } else if b == 37u8 {
+            if !check_pct(s, pos, n) { return false }
+            pos = pos + 3u64
+        } else if b < 0x80u8 {
+            if !is_uri_template_literal_ascii(b) { return false }
+            pos = pos + 1u64
+        } else {
+            let .Some((cp, next_pos)) = decode_utf8_at(s, pos) else { return false }
+            if !is_ucschar(cp) && !is_iprivate(cp) { return false }
+            pos = next_pos
+        }
+    }
+    true
+}
+
+priv fn is_valid_iri_reg_name(s: str, start: u64, end: u64) -> bool {
+    let i = start
+    while i < end {
+        let b = s.byte(i)
+        if b == 37u8 {
+            if !check_pct(s, i, end) { return false }
+            i = i + 3u64
+        } else if b < 0x80u8 {
+            if !(is_uri_unreserved(b) || is_uri_sub_delim(b)) { return false }
+            i = i + 1u64
+        } else {
+            let .Some((cp, next_i)) = decode_utf8_at(s, i) else { return false }
+            if next_i > end || !is_ucschar(cp) { return false }
+            i = next_i
+        }
+    }
+    true
+}
+
+priv fn is_valid_iri_authority(s: str, start: u64, end: u64) -> bool {
+    let host_start = start
+    for i in start..end {
+        if s.byte(i) == 64u8 {
+            let ui = start
+            while ui < i {
+                let b = s.byte(ui)
+                if b == 37u8 {
+                    if !check_pct(s, ui, i) { return false }
+                    ui = ui + 3u64
+                } else if b < 0x80u8 {
+                    if !(is_uri_unreserved(b) || is_uri_sub_delim(b) || b == 58u8) { return false }
+                    ui = ui + 1u64
+                } else {
+                    let .Some((cp, next_ui)) = decode_utf8_at(s, ui) else { return false }
+                    if next_ui > i || !is_ucschar(cp) { return false }
+                    ui = next_ui
+                }
+            }
+            host_start = i + 1u64
+            break
+        }
+    }
+
+    if host_start < end && s.byte(host_start) == 91u8 {
+        let close_pos: Option<u64> = .None
+        for i in host_start..end {
+            if s.byte(i) == 93u8 {
+                close_pos = .Some(i)
+                break
+            }
+        }
+        let .Some(close) = close_pos else { return false }
+        if !is_valid_uri_ip_literal(s, host_start, close + 1u64) { return false }
+        if close + 1u64 == end { return true }
+        if s.byte(close + 1u64) != 58u8 { return false }
+        for i in (close + 2u64)..end {
+            if !is_ascii_digit(s.byte(i)) { return false }
+        }
+        return true
+    }
+
+    let host_end = end
+    let port_start: Option<u64> = .None
+    for i in host_start..end {
+        if s.byte(i) == 58u8 {
+            host_end = i
+            port_start = .Some(i + 1u64)
+            break
+        }
+    }
+    if !is_valid_iri_reg_name(s, host_start, host_end) { return false }
+    if port_start is .Some(ps) {
+        for i in ps..end {
+            if !is_ascii_digit(s.byte(i)) { return false }
+        }
+    }
+    true
+}
+
+priv fn is_valid_iri_path(s: str, start: u64, end: u64, no_colon_first_seg: bool) -> bool {
+    let i = start
+    let in_first_seg = no_colon_first_seg
+    while i < end {
+        let b = s.byte(i)
+        if b == 47u8 {
+            in_first_seg = false
+            i = i + 1u64
+        } else if b == 37u8 {
+            if !check_pct(s, i, end) { return false }
+            i = i + 3u64
+        } else if b < 0x80u8 {
+            if !is_uri_pchar_single(b) { return false }
+            if in_first_seg && b == 58u8 { return false }
+            i = i + 1u64
+        } else {
+            let .Some((cp, next_i)) = decode_utf8_at(s, i) else { return false }
+            if next_i > end || !is_ucschar(cp) { return false }
+            i = next_i
+        }
+    }
+    true
+}
+
+priv fn is_valid_iri_query_or_frag(s: str, start: u64, end: u64, allow_private: bool) -> bool {
+    let i = start
+    while i < end {
+        let b = s.byte(i)
+        if b == 37u8 {
+            if !check_pct(s, i, end) { return false }
+            i = i + 3u64
+        } else if b < 0x80u8 {
+            if !(is_uri_pchar_single(b) || b == 47u8 || b == 63u8) { return false }
+            i = i + 1u64
+        } else {
+            let .Some((cp, next_i)) = decode_utf8_at(s, i) else { return false }
+            if next_i > end { return false }
+            if !is_ucschar(cp) && !(allow_private && is_iprivate(cp)) { return false }
+            i = next_i
+        }
+    }
+    true
+}
+
+priv fn is_valid_iri_inner(s: str, require_scheme: bool) -> bool {
+    let n = s.len()
+    let pos: u64 = 0u64
+    let has_scheme = false
+
+    if parse_uri_scheme_end(s) is .Some(colon) {
+        has_scheme = true
+        pos = colon + 1u64
+    } else if require_scheme {
+        return false
+    }
+
+    let frag_start = n
+    for i in pos..n {
+        if s.byte(i) == 35u8 {
+            frag_start = i
+            break
+        }
+    }
+    if frag_start < n {
+        if !is_valid_iri_query_or_frag(s, frag_start + 1u64, n, false) { return false }
+    }
+
+    let query_start = frag_start
+    for i in pos..frag_start {
+        if s.byte(i) == 63u8 {
+            query_start = i
+            break
+        }
+    }
+    if query_start < frag_start {
+        if !is_valid_iri_query_or_frag(s, query_start + 1u64, frag_start, true) { return false }
+    }
+
+    let hier_end = query_start
+    if pos + 1u64 < hier_end && s.byte(pos) == 47u8 && s.byte(pos + 1u64) == 47u8 {
+        pos = pos + 2u64
+        let auth_end = hier_end
+        for i in pos..hier_end {
+            if s.byte(i) == 47u8 {
+                auth_end = i
+                break
+            }
+        }
+        if !is_valid_iri_authority(s, pos, auth_end) { return false }
+        return is_valid_iri_path(s, auth_end, hier_end, false)
+    }
+
+    let no_colon_first = !has_scheme && (pos >= hier_end || s.byte(pos) != 47u8)
+    is_valid_iri_path(s, pos, hier_end, no_colon_first)
+}
+
+priv fn is_valid_iri(s: str) -> bool {
+    is_valid_iri_inner(s, true)
+}
+
+priv fn is_valid_iri_reference(s: str) -> bool {
+    is_valid_iri_inner(s, false)
+}
+
+priv fn is_valid_idn_email_quoted(local: str) -> bool {
+    let n = local.len()
+    if n < 2u64 || local.byte(0u64) != 34u8 || local.byte(n - 1u64) != 34u8 { return false }
+    let i: u64 = 1u64
+    while i < n - 1u64 {
+        let b = local.byte(i)
+        if b == 92u8 {
+            i = i + 1u64
+            if i >= n - 1u64 { return false }
+            let esc = local.byte(i)
+            if esc < 0x80u8 {
+                if esc < 32u8 || esc > 126u8 { return false }
+                i = i + 1u64
+            } else {
+                let .Some((_, next_i)) = decode_utf8_at(local, i) else { return false }
+                if next_i > n - 1u64 { return false }
+                i = next_i
+            }
+        } else if b < 0x80u8 {
+            if b == 34u8 || b < 32u8 || b > 126u8 { return false }
+            i = i + 1u64
+        } else {
+            let .Some((_, next_i)) = decode_utf8_at(local, i) else { return false }
+            if next_i > n - 1u64 { return false }
+            i = next_i
+        }
+    }
+    true
+}
+
+priv fn is_valid_idn_email_dot_string(local: str) -> bool {
+    let n = local.len()
+    if n == 0u64 { return false }
+    if local.byte(0u64) == 46u8 || local.byte(n - 1u64) == 46u8 { return false }
+    let prev_dot = false
+    let i: u64 = 0u64
+    while i < n {
+        let b = local.byte(i)
+        if b == 46u8 {
+            if prev_dot { return false }
+            prev_dot = true
+            i = i + 1u64
+        } else if b < 0x80u8 {
+            if !is_email_atext(b) { return false }
+            prev_dot = false
+            i = i + 1u64
+        } else {
+            let .Some((_, next_i)) = decode_utf8_at(local, i) else { return false }
+            prev_dot = false
+            i = next_i
+        }
+    }
+    true
+}
+
+priv fn is_valid_idn_email(s: str) -> bool {
+    let n = s.len()
+    if n < 3u64 { return false }
+    let at_pos: Option<u64> = .None
+    if s.byte(0u64) == 34u8 {
+        let i: u64 = 1u64
+        while i < n {
+            let b = s.byte(i)
+            if b == 92u8 {
+                if i + 1u64 >= n { return false }
+                if s.byte(i + 1u64) < 0x80u8 {
+                    i = i + 2u64
+                } else {
+                    let .Some((_, next_i)) = decode_utf8_at(s, i + 1u64) else { return false }
+                    i = next_i
+                }
+            } else if b == 34u8 {
+                if i + 1u64 < n && s.byte(i + 1u64) == 64u8 {
+                    at_pos = .Some(i + 1u64)
+                }
+                break
+            } else {
+                i = i + 1u64
+            }
+        }
+    } else {
+        for i in 0..n {
+            if s.byte(i) == 64u8 {
+                at_pos = .Some(i)
+                break
+            }
+        }
+    }
+
+    let .Some(at) = at_pos else { return false }
+    if at == 0u64 || at > 64u64 || at + 1u64 >= n { return false }
+    let local = s[0..at].clone()
+    let domain = s[(at + 1u64)..n].clone()
+
+    let local_ok = if local.byte(0u64) == 34u8 {
+        is_valid_idn_email_quoted(local)
+    } else {
+        is_valid_idn_email_dot_string(local)
+    }
+    if !local_ok { return false }
+
+    if domain.byte(0u64) == 91u8 {
+        if domain.len() < 3u64 || domain.byte(domain.len() - 1u64) != 93u8 { return false }
+        let inner = domain[1..(domain.len() - 1u64)].clone()
+        if is_ascii_ipv6_prefix(inner) {
+            return is_valid_ipv6(inner[5..inner.len()].clone())
+        }
+        return is_valid_ipv4(inner)
+    }
+
+    is_valid_idn_hostname(domain)
 }

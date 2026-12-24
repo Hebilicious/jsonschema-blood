@@ -520,3 +520,35 @@ test "huge exponents, percent-encoded ref pointer, A-label controls, and basic o
     let expected_basic = parse_val("{\"valid\": false, \"errors\": [{\"instanceLocation\": \"/email\", \"keywordLocation\": \"/properties/email/$$ref/format\", \"absoluteKeywordLocation\": \"https://example.com/root.json#/$$defs/email/format\", \"error\": \"string does not match format email\"}]}")?
     assert json_equal(ref_res.to_basic_json(), expected_basic)
 }
+
+test "internationalized formats, NFC normalization, bidi, and uri-template edge cases" {
+    let strict = CompileOptions { format_assertion: true }
+
+    let idn_host = Schema.compile_with(parse_val("{\"format\": \"idn-hostname\"}")?, strict)?
+    assert idn_host.is_valid(parse_val("\"\\u1100\\u1161\\u11a8.test\"")?)
+    assert idn_host.is_valid(parse_val("\"a\\u0323\\u0302.example\"")?)
+    assert idn_host.is_valid(parse_val("\"a\\u0302\\u0323.example\"")?)
+    assert !idn_host.is_valid(parse_val("\"xn--zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"")?)
+    assert !idn_host.is_valid(parse_val("\"\\u200b\"")?)
+    assert !idn_host.is_valid(parse_val("\"a.\\u200b.b\"")?)
+
+    let idn_email = Schema.compile_with(parse_val("{\"format\": \"idn-email\"}")?, strict)?
+    assert idn_email.is_valid(parse_val("\"\\\"a\\\\é\\\"@실례.테스트\"")?)
+    assert !idn_email.is_valid(parse_val("\"\\\"a\\\\\\\"@example.com\"")?)
+    assert !idn_email.is_valid(parse_val("\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com\"")?)
+    assert idn_email.is_valid(parse_val("\"δοκιμή@[IPv6:2001:db8::1]\"")?)
+    assert !idn_email.is_valid(parse_val("\"δοκιμή@[2001:db8::1]\"")?)
+
+    let iri = Schema.compile_with(parse_val("{\"format\": \"iri\"}")?, strict)?
+    assert iri.is_valid(parse_val("\"http://ƒøø.ßår/?q=\\ue000\"")?)
+    assert !iri.is_valid(parse_val("\"http://ƒøø.ßår/#\\ue000\"")?)
+
+    let iri_ref = Schema.compile_with(parse_val("{\"format\": \"iri-reference\"}")?, strict)?
+    assert iri_ref.is_valid(parse_val("\"\"")?)
+    assert !iri_ref.is_valid(parse_val("\"#\\ue000\"")?)
+
+    let tmpl = Schema.compile_with(parse_val("{\"format\": \"uri-template\"}")?, strict)?
+    assert tmpl.is_valid(parse_val("\"{/var:1,hello*}{?x,y}\"")?)
+    assert !tmpl.is_valid(parse_val("\"{+var:01}\"")?)
+    assert !tmpl.is_valid(parse_val("\"{=var}\"")?)
+}

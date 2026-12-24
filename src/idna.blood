@@ -1,0 +1,639 @@
+namespace jsonschema
+
+priv const IDNA_BIDI_R: str = "+n101020209Q45lEk191403N4090307E1O50qZ50nyw10191C1410111119qf35201l111302M1h288q1I115a14P50a2x14J2o1F3121SA8787/1a1e16B9v1AL2Q5P73C6q2i2x1s1Ds175k2R9M81q7j13021o2h1i2H43g1RKMjaw1e628q1d2704941"
+priv const IDNA_BIDI_AL: str = "iq102010Dp1c121e3F171AJ111TTy2B0o5A5UHj1guY1s3GkBI/12v1i1Ct341g4dq3d1+C2l3LB8xix1d2m2Y1c631Q1110201913101060401010121110201010101011102316131310191G52141G"
+priv const IDNA_BIDI_AN: str = "aq15W2911q30sD1q20ncb2969w8U"
+priv const IDNA_BIDI_EN: str = "q19y3150wr19wl603569+VJutw19hUQups19uw2r1ai6Afx29"
+priv const IDNA_BIDI_ES: str = "l1010mc81E1gC0wiw10yP1h5010"
+priv const IDNA_BIDI_CS: str = "m1011A0f30ll10cr60K0lqx101020w5011A0"
+priv const IDNA_BIDI_ET: str = "d12Y33A1Zg10z31/20hS170v70h80fI0Xm20uc24l3a1n30e70erb11frL091y42W6131w/73+yq10"
+priv const IDNA_BIDI_BN: str = "085Dd351PD0aX50Y/12s2455pux10anp13pg57gulO0U/2"
+priv const IDNA_BIDI_ON: str = "b1134G5Q5Q3c10431111401224N0V0bE17D2D581Gu31805110o30tC021x3161o60A0m83zV510Z36XL3sc19g30WK1tA96Av9031y4b1Zn1012B2D2D2D1HNDE1PT2D2r311311A01255101010G144532Fj124b42b9f2P1t4MALh1c3bE1sAa8tJ2V1i3f75E6a8Z2c1P1y2Cv6QF133OF05152X2130W20e6f190n11r1FS2s1EC3h53d31V0ao6/1quLw1gA2d30A1a4b1g30/43i23sN1soKH/30n12G9MV10201811221020v4134G5Q5QAY3236A4d80+1m23C30+X10zG6oH0dNJWp1Cil274Gq/J0ZaNv6k1tDvP1Lb230W5w2kR0P0V0P0V0P0V0P0V0P0mz51o8l14d3CE2E1E1e1L4V0W15Z10s55W4xU4G3C3w34+26B40FB4x1896h18T2B41+1tACD2C395x17E2A687s41X2"
+priv const IDNA_UCD_CCC: str = "aOg70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70i70Y60Y60Y60Y60i70y60Y60Y60Y60Y60Y60k60k60Y60Y60Y60Y60k60k60Y60Y60Y60Y60Y60Y60Y60Y60Y60Y60Y601010101010Y60Y60Y60Y60g70g70g70g70g70g70g70g70q70g70Y60Y60Y60g70g70g70Y60Y61g70g70g70Y60Y60Y60Y60g70i70Y60Y60g70j70k70k70j70k70k70j70g70g70g70g70g70g70g70g70g70g70g70g70g7t8g70g70g70g70g7j8Y60g70g70g70g70Y60g70g70g70+60Y60g70g70g70g70g70g70Y60Y60Y60Y60Y60Y60g70g70Y60g70g70+60e70g70A0B0C0D0E0F0G0H0I0J0J0K0L0M1N1O0P1g70Y61Ii2g70g70g70g70g70g70g70g70U0V0a1q1R0S0T0U0V0a10b10c10g70g70Y60Y60g70g70g70g70g70Y60g70g70Y6Gd1f3g70g70g70g70g70g70g72g70g70g70g70Y60g72g70g71Y60g70g70Y6d1e1Ug70Y60g70g70Y60g70g70Y60Y60Y60g70Y60Y60g70Y60g70g70g70Y60g70Y60g70Y60g70Y60g70g7a5g70g70g70g70g70g70g70Y60g79Y6Og70g70g70g71g70g70g70g70g70g70g70g70g71g70g70g71g70g70g70g70g7l1Y60Y60Y6X1g70g70Y60Y60Y60g70g70g70g7k1g70g70g70g70g70Y60Y60Y60Y60Y60g70g70g70g70g70g70g70g70g70g70g70g70g70g71Y60g70g70Y60g70g70Y60g70g70g70Y60Y60Y60R0S0T0g70g70g70Y60g70g70Y60Y60g70g70g70g70g7Y17G93g70Y60g70g7h37G9q1g7Z17G9o37G9o37G9/39o37G97u20X2f37G9n3909G9Y39n3h30h309Dl30l30l30l3m3w30w309DW30W30W30W3m2Y60Y6RY61Y61y6x1b40c41e45c40c40c40c42c41g70g7091g70g7+1Y6q371909s2Y6pMg70g70g7uT909U9Z49Ag7l6e7p4+60g70Y6X6g70Y6h29Kg70g70g70g70g70g70g70g72Y6q1g70g70g70g70g70Y60Y60Y60Y60Y60Y60g70g70Y61Y60Y60g70g70Y60Y60g70g70g70g70g70Y60g70g70g70g7f37F9g1g70Y60g70g70g70g70g70g70g7w1909W17B909d27y4g70g70g7110Y60Y60Y60Y60Y60g70g70Y60Y60Y60Y60g7110101010101014Y66g73g70g7g6g70g70Y60g70g70g70g70g70g70g70Y60g70g70k70w60Y60k60g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70i70e70e70Y60W60g70j70Y60g70Y6qMg70g701010g70g70g70g70101010g70g74g731010g70Y60g701010Y60Y60Y60Y60g7+/2g70g70g7n49a3g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g7kHW60e70i70+60a70a7j3808uoTg74g70g70g70g70g70g70g70g70g70g7a1g70g7q2g70g7u89f19x49Rg70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g7z1Y60Y60Y6f19/27C9p7g71g70g70Y62g70g75g70g71g7u19w79qzJQbOg70g70g70g70g70g70g70Y60Y60Y60Y60Y60Y60Y60g70g7nUY6c7Y6v4g70g70g70g70g7su1Y61g7i1g7010Y649f5g70Y6ZHg70g70g70g7b2g70g70g70g70g7Z9g70g7q2Y60Y60Y6g2Y60Y60g70g70g70Y60g70Y60Y60Y60Y6r1g70Y60g70Y6a69j19E9z1907f2g70g70g7q1909+17m2997k3907s5709q2707G9Og70g70g70g70g70g70g73g70g70g70g70g7z290909r3937Ng7d3907X7907+39w3907t39n8907c890947Y49t29I9r29fD9c871909r29jD909mpG9ao2101010101X1g70g70g70g70g70g70g7zf1606mfJ1gg5y60y60101013c70y60y60y60y60y68Y60Y60Y60Y60Y60Y60Y60Y62g70g70g70g70g70Y60Y6Ug70g70g70g7u4g70g70g7Xn3g70g70g70g70g70g70g71g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g70g72g70g70g70g70g70g70g71g70g71g70g70g70g70g7e3g7a5g70g70g70g70g70g70g7xBg7Z1g70g70g70g7YFi70i70Y60g7+7g70Y6aNY60Y60Y60Y60Y60Y60Y6n3g70g70g70g70g70g707"
+priv const IDNA_UCD_CANON: str = "a62b2aO02b2bO02b2cO02b2dO02b2iO02b2kO12d2hP02f2aO02f2bO02f2cO02f2iO02j2aO02j2bO02j2cO02j2iO12o2dO02p2aO02p2bO02p2cO02p2dO02p2iO22v2aO02v2bO02v2cO02v2iO02z2bO22b3aO02b3bO02b3cO02b3dO02b3iO02b3kO12d3hP02f3aO02f3bO02f3cO02f3iO02j3aO02j3bO02j3cO02j3iO12o3dO02p3aO02p3bO02p3cO02p3dO02p3iO22v3aO02v3bO02v3cO02v3iO02z3bO12z3iO02b2eO02b3eO02b2gO02b3gO02b2iP02b3iP02d2bO02d3bO02d2cO02d3cO02d2hO02d3hO02d2mO02d3mO02e2mO02e3mO22f2eO02f3eO02f2gO02f3gO02f2hO02f3hO02f2iP02f3iP02f2mO02f3mO02h2cO02h3cO02h2gO02h3gO02h2hO02h3hO02h2hP02h3hP02i2cO02i3cO22j2dO02j3dO02j2eO02j3eO02j2gO02j3gO02j2iP02j3iP02j2hO32k2cO02k3cO02l2hP02l3hP12m2bO02m3bO02m2hP02m3hP02m2mO02m3mO42o2bO02o3bO02o2hP02o3hP02o2mO02o3mO32p2eO02p3eO02p2gO02p3gO02p2lO02p3lO22s2bO02s3bO02s2hP02s3hP02s2mO02s3mO02t2bO02t3bO02t2cO02t3cO02t2hP02t3hP02t2mO02t3mO02u2hP02u3hP02u2mO02u3mO22v2dO02v3dO02v2eO02v3eO02v2gO02v3gO02v2kO02v3kO02v2lO02v3lO02v2iP02v3iP02x2cO02x3cO02z2cO02z3cO02z2iO02W2bO02W3bO02W2hO02W3hO02W2mO02W3mOb12p2XO02p3XOD2v2XO02v3XOS2b2mO02b3mO02j2mO02j3mO02p2mO02p3mO02v2mO02v3mO02Y6eO02Y7eO02Y6bO02Y7bO02Y6mO02Y7mO02Y6aO02Y7aO12e6eO02e7eO02gHeO02hHeO02g6eO02g7eO22h2mO02h3mO02l2mO02l3mO02p2iP02p3iP02kFeO02lFeO02xDmO02sKmO02k3mO32h2bO02h3bO22o2aO02o3aO02f6bO02f7bO02g6bO02g7bO02y6bO02y7bO02b2pO02b3pO02b2rO02b3rO02f2pO02f3pO02f2rO02f3rO02j2pO02j3pO02j2rO02j3rO02p2pO02p3pO02p2rO02p3rO02s2pO02s3pO02s2rO02s3rO02v2pO02v3pO02v2rO02v3rO02t2gP02t3gP02u2gP02u3gP22i2mO02i3mO62b2hO02b3hO02f2hP02f3hP02w6eO02w7eO02v6eO02v7eO02p2hO02p3hO02oHeO02pHeO02z2eO02z3eOm80aO00bO10tO01iObOp10zL90X162i5bO02rSbO00x502vSbO02xSbO02zSbO12/SbO12fTbO02jTbO02kUbOP2zSiO02fTiO02rTbO02vTbO02xTbO02zTbO02lUbOP2zTiO02fUiO02/TbO02fUbO02jUbO42sUbO02sUiOl12va1aO02va1iO12ta1bO32ga1iO42Wa1bO02ya1aO02db1gOA2ya1gOV2yb1gOM2vb1aO02vb1iO12tb1bO32wc1iO42Wb1bO02yb1aO02dc1gON2ud1pO02vd1pOj22wa1gO02wb1gOD2qa1gO02qb1gO02qa1iO02qb1iO22va1gO02vb1gO22yg1iO02zg1iO02wa1iO02wb1iO02xa1iO02xb1iO22ya1eO02yb1eO02ya1iO02yb1iO02+a1iO02+b1iO22ih1iO02jh1iO02nb1iO02nc1iO02db1eO02dc1eO02db1iO02dc1iO02db1lO02dc1lO02hb1iO02hc1iO22lb1iO02lc1iOi92hr1ts102hr1us102is1us102hr1vs102ks1us1z42vw1us112bw1us1G2sw1us1vI2ij2Yj272qj2Yj222tj2Yj2d11vi2Yj201wi2Yj201xi2Yj201Yi2Yj201bj2Yj201cj2Yj201lj2Yj201pj2Yj2l32ho2+n202ho2xo2F1bn2Yn201cn2Yn211pn2Yn2t21sr2Yr221yr2Yr2c11wq2Yr201xq2Yr201Yq2Yr221lr2Yr2j72hW2wW222hW2+z202hW2xW2F1bz2Yz201cz2Yz2w12sY2x+2v12g+2+Z202h+2+Z202g+2x+2X32gc3wc3x32/f3vg362gg3vg302gg3wg312gg3cg302kg3vg3+32gk3+j302hk3+j302gk3xk3n42zo3ko312zo3po302Yo3ko302zo3/o3eB1cW3xZ391mW3xZ341rW3xZ341wW3xZ341XW3xZ3C1aW3vZ391rX3sX311rX3uX301sZ3aY311tZ3aY381rX3aY3H1sY3xZ391YY3xZ341bZ3xZ341gZ3xZ341lZ3xZ3C1qY3vZ3m32fb4ob4/w22fy6vz612hy6vz612jy6vz612ly6vz612ny6vz632ry6vz6i12Wz6vz612Yz6vz622+z6vz602/z6vz612cW6vz6YL2b2fP02b3fP02c2hO02c3hO02c2dP02c3dP02c2rP02c3rP02h6bO02h7bO02e2hO02e3hO02e2dP02e3dP02e2rP02e3rP02e2hP02e3hP02e2nP02e3nP02s8aO02t8aO02s8bO02t8bO02f2nP02f3nP02f2qP02f3qP02iHgO02jHgO02g2hO02g3hO02h2eO02h3eO02i2hO02i3hO02i2dP02i3dP02i2iO02i3iO02i2hP02i3hP02i2oP02i3oP02j2qP02j3qP02p6bO02p7bO02l2bO02l3bO02l2dP02l3dP02l2rP02l3rP02m2dP02m3dP02wr7eO02xr7eO02m2rP02m3rP02m2nP02m3nP02n2bO02n3bO02n2hO02n3hO02n2dP02n3dP02o2hO02o3hO02o2dP02o3dP02o2rP02o3rP02o2nP02o3nP02v6bO02v7bO02v6iO02v7iO02mAaO02nAaO02mAbO02nAbO02q2bO02q3bO02q2hO02q3hO02s2hO02s3hO02s2dP02s3dP02Ws7eO02Xs7eO02s2rP02s3rP02t2hO02t3hO02t2dP02t3dP02WAhO02XAhO02aBhO02bBhO02ct7hO02dt7hO02u2hO02u3hO02u2dP02u3dP02u2rP02u3rP02u2nP02u3nP02v2eP02v3eP02v2qP02v3qP02v2nP02v3nP02iBbO02jBbO02kBiO02lBiO02w2dO02w3dO02w2dP02w3dP02x2aO02x3aO02x2bO02x3bO02x2iO02x3iO02x2hO02x3hO02x2dP02x3dP02y2hO02y3hO02y2iO02y3iO02z2hO02z3hO02W2cO02W3cO02W2dP02W3dP02W2rP02W3rP02i3rP02u3iO02x3kO02z3kO12/BhO42b2dP02b3dP02b2jO02b3jO02c6bO02c7bO02c6aO02c7aO02c6jO02c7jO02c6dO02c7dO02av7cO02bv7cO02c8bO02d8bO02c8aO02d8aO02c8jO02d8jO02c8dO02d8dO02av7gO02bv7gO02f2dP02f3dP02f2jO02f3jO02f2dO02f3dO02k6bO02k7bO02k6aO02k7aO02k6jO02k7jO02k6dO02k7dO02yv7cO02zv7cO02j2jO02j3jO02j2dP02j3dP02p2dP02p3dP02p2jO02p3jO02u6bO02u7bO02u6aO02u7aO02u6jO02u7jO02u6dO02u7dO02mw7cO02nw7cO02aDbO02bDbO02aDaO02bDaO02aDjO02bDjO02aDdO02bDdO02aDdP02bDdP02v2dP02v3dP02v2jO02v3jO02pDbO02qDbO02pDaO02qDaO02pDjO02qDjO02pDdO02qDdO02pDdP02qDdP02z2aO02z3aO02z2dP02z3dP02z2jO02z3jO02z2dO02z3dO62rTtO02rTuO02ay7aO02by7aO02ay7bO02by7bO02ay7cQ02by7cQ02rStO02rSuO02iy7aO02jy7aO02iy7bO02jy7bO02iy7cQ02jy7cQ02vTtO02vTuO02qy7aO02ry7aO02qy7bO02ry7bO22vStO02vSuO02yy7aO02zy7aO02yy7bO02zy7bO22xTtO02xTuO02az7aO02bz7aO02az7bO02bz7bO02az7cQ02bz7cQ02xStO02xSuO02iz7aO02jz7aO02iz7bO02jz7bO02iz7cQ02jz7cQ02zTtO02zTuO02qz7aO02rz7aO02qz7bO02rz7bO02qz7cQ02rz7cQ02zStO02zSuO02yz7aO02zz7aO02yz7bO02zz7bO02yz7cQ02zz7cQ02/TtO02/TuO02aW7aO02bW7aO02aW7bO02bW7bO22/StO02/SuO02iW7aO02jW7aO02iW7bO02jW7bO22fUtO02fUuO02qW7aO02rW7aO02qW7bO02rW7bO02qW7cQ02rW7cQ12fTuO12zW7aO12zW7bO12zW7cQ02jUtO02jUuO02aX7aO02bX7aO02aX7bO02bX7bO02aX7cQ02bX7cQ02jTtO02jTuO02iX7aO02jX7aO02iX7bO02jX7bO02iX7cQ02jX7cQ02rTaO00mT02vTaO00nT02xTaO00oT02zTaO00pT02/TaO00mU02fUaO00nU02jUaO00oU22ay7fQ02by7fQ02cy7fQ02dy7fQ02ey7fQ02fy7fQ02gy7fQ02hy7fQ02iy7fQ02jy7fQ02ky7fQ02ly7fQ02my7fQ02ny7fQ02oy7fQ02py7fQ02az7fQ02bz7fQ02cz7fQ02dz7fQ02ez7fQ02fz7fQ02gz7fQ02hz7fQ02iz7fQ02jz7fQ02kz7fQ02lz7fQ02mz7fQ02nz7fQ02oz7fQ02pz7fQ02aX7fQ02bX7fQ02cX7fQ02dX7fQ02eX7fQ02fX7fQ02gX7fQ02hX7fQ02iX7fQ02jX7fQ02kX7fQ02lX7fQ02mX7fQ02nX7fQ02oX7fQ02pX7fQ02rTgO02rTeO02qX7fQ02rTfQ02mTfQ12rTcQ02wZ7fQ02rSgO02rSeO02rSaO00gS02rSfQ10zT22i5cQ02uX7fQ02xTfQ02oTfQ12xTcQ02g+7fQ02vSaO00iS02xSaO00jS02xSfQ02/Z7aO02/Z7bO02/Z7cQ02zTgO02zTeO02kUaO00qS22zTcQ02kUcQ02zSgO02zSeO02zSaO00kS12+/7aO02+/7bO02+/7cQ02fUgO02fUeO02lUaO00qT02bUtO02bUuO02fUcQ02lUcQ02fTgO02fTeO02fTaO00oS02bTuO02i5aO00fS00a322YX7fQ02jUfQ02oUfQ12jUcQ02w/7fQ02/SaO00mS02jTaO00pS02jTfQ00u520ca800da8e90jT30l200f6o32qm8yP02sm8yPI2um8yPU2qo8yP02uo8yP02so8yPu12dq8yP42iq8yP22lq8yPN2dr8yP12fr8yPQ2Yr8yP22ds8yP22fs8yP12is8yPM2Z1yP12bt8yPA2ns8yP02Y1yP02+1yP02et8yP02ft8yP22st8yP02tt8yP22wt8yP02xt8yP62Wt8yP02Xt8yP22cu8yP02du8yP22gu8yP02hu8yPc12cv8yP02iv8yP02jv8yP02lv8yPq12Yt8yP02Zt8yP02ru8yP02su8yP62sv8yP02tv8yP02uv8yP02vv8yPX10iaC00jaCrZ11ZwAyPpl12lcCzeC12ncCzeC12pcCzeC12rcCzeC12tcCzeC12vcCzeC12xcCzeC12zcCzeC12XcCzeC12ZcCzeC12/cCzeC12bdCzeC22edCzeC12gdCzeC12idCzeC62pdCzeC02pdCWeC12sdCzeC02sdCWeC12vdCzeC02vdCWeC12ydCzeC02ydCWeC12XdCzeC02XdCWeCM2gcCzeC92ZeCzeCD2lfCzeC12nfCzeC12pfCzeC12rfCzeC12tfCzeC12vfCzeC12xfCzeC12zfCzeC12XfCzeC12ZfCzeC12/fCzeC12bgCzeC22egCzeC12ggCzeC12igCzeC62pgCzeC02pgCWeC12sgCzeC02sgCWeC12vgCzeC02vgCWeC12ygCzeC02ygCWeC12XgCzeC02XgCWeCM2gfCzeC22phCzeC02qhCzeC02rhCzeC02shCzeC32ZhCzeCbas10icd100uxP00kwd100igd100rwR00srJ00f/K00YYh100YYh100rkM00roe100hmL00ikM00wpO00jtT00fYV00/rb100WZb100yhc100pee100cqQ00XiR00zgS00++S00Zbb100kle100rpg100cuJ00vXK00eyQ00XqS00nrb100+qh100qkN00l/R00nob100elc100jwO00yoa100/ac100kwN00xyP00klR00YxS00oge100gYJ00xnK00+wK00egP00twQ00qqS00hxT00baa100gqb100Ysb100ppd100szf100pXg100Wph100meU00/lU00anV00j+a100eye100/th100wwc100/gM00eyN00adV00+da100ctS00kgU00cgd100xxf100ygM00cdN00tqQ00WoR00pyR00pjV00xrV00lsf100swK00lea100YoK00moK00YqU00+nV00r/a100vtf100aYc100pwO00cqQ00+xc100zrJ00h/M00saO00hYS00qlT00xyK00XhU00/ZJ00jZN00nqJ00mgR00ylP00cjV00d+K00+cM00byT00jcb100kvc100WZQ00qZd100ieR00+xO00fxa100aZO00flT00ovJ00jlK00joK00beQ00hhV00pta100swc100poe100vxK00ccL00tlM00mxN00foP00+/R00kjU00nnf100ktg100xuh100owh100XuK00gwP00xXQ00cXd100utN00qmO00aqO00WeP00dzR00jkS00jeT00koU00upV00pda100gzd100ohb100dbe100kWe100xqK00dvK00ZfL00igS00cgc100kvc100jwN00v/N00XXO00oZQ00+bV00vXS00exJ00zxL00h/M00WnN00YaO00sZS00jdT00WYV00gca100ure100wxf100iWf100yag100lYJ00onU00une100yvf100bhO00guJ00WgK00o/M00/bN00zmP00cqQ00ooS00csT00Yhb100Yde100nYh100iuP00orf100juK00XXP00t/P00bkR00YuR00jaT00zkT00ldU00qiV00+cg100nlK00orO00ytf100lbK00ziN00kpR00kzd100lYN00ekO00xaQ00hYS00guf100jrK00paL00fdN00tqP00oWP00ifQ00fhR00gaT00cpT00zXV00pgc100bhc100moe100cxf100/zK00WvR00ZaL00qoS00yeT00Wpb100dvf100xch100/uh100xYP00loR00ipa100lwU00azU00seV00awS00zeS00yWc100awJ00wza100WrK00hqK00gvN00twO00wgV00fYM00+iR00uvP00Xzd100mcc100nsf100lmc100twN00akK00aoL20WcM10utP20+oK00kzS00kwT00YjU00+kU00flU00pmU00wWf100+fV00ZZV10sqb110yxc120ybe100Zhe130phg100Yhg100ijg100unh100+ge100xvf100oZJ00hhK00nkK00jwK00exK00rWK00ZmL00gqL00itL00acM00ifM00edN00odN00ueO00ilO00omO00spO00pkP00cpP00ruP00feQ00xlR00WqR00czR00olS00lrS00cbT00reU00+jU00jkU00ikU00qkU00wkU00ZkU00nmU00omU00asU00buU00a+U00upV00jqV00bsV00sXV00faa100npa100zta100zta100xcb100qic100wmc100byc100zzc100tgd100iid100wZd100ybe100dxf100//f100Xbg100vdO00oxq400yqa120grJ00vnK00ilK00aYJ00fkK00amK00hwK00WxK00ZmL00vkL00zmL00cpL00WcM00tfM00ekM00ukM00ctM00izM00swN00zwN00jXN00nZN00ygO00okO00iiO00omO00alO00spO00urO00e+O00YaP00scP00wkP00utP00xyP00XyP00wWP00zXQ00WZQ00bkR00XwR00lwR00czR00+aS00olS00hZT00vrS00pvS00kzS00rdT00giT00XjT00ZqT00/qT00kwT00XwT00uxT00kWT00aWT00mgU00rvU00a+U00XdV00XkV00upV00+zV00faa100sWa100p/a100zXb100bkc100gmc100wmc100/vc100yxc100lwc100byc100+xc100nxc100zzc100kYc100iid100yzd100sde100zme100wte100Ytf100dxf100wWf100X+f100//f100lag100Xbg100syg100YYh100kck400eck400v+m400ZYE00yaG00zbG00jsu400qgx400tw/400dWh100oYh1d21zo1un111sp1xn1A1jp1bo101jp1co101jW+1bo101jW+1co101qo1xn101qo1yn101qo1Yn101ro1Yn101so1Yn101to1Yn101uo1Yn101vo1Yn101wo1Yn111yo1Yn101zo1Yn101Wo1Yn101Xo1Yn101Yo1Yn111+o1Yn111ap1Yn101bp1Yn111dp1Yn101ep1Yn111gp1Yn101hp1Yn101ip1Yn101jp1Yn101kp1Yn101vo1zn101ro1/n101Xo1/n101ep1/n1Wt22sob2hOQ2Wob2hOvv22zee2Wfe212Xee2Wfe2E2ffe2Wfe2c42rje2hje202sje2hje2XG2hWe2+ze202hWe2xWe2w12cYe2j+e212eYe2XZe282lYe2c+e222qYe2j+e2t12c+e2c+e212c+e2yZe202c+e2j+e2s72zff2Wff202zff2qff212zff2Zff2X72ynf2pnf202znf2pnf2YR2vjg2qjg2i/H2+iy2+iy202+iy2jjy202+iy2/iy202jjy2/iy202+iy2ajy202bjy2/iy202cjy2/iy202bjy2ajy2/b32hlX2hlX202dlX2hlX202jlX2hlX2t/O1xku3flu301yku3flu301/ku3olu301/ku3plu301/ku3qlu301/ku3rlu301/ku3slu3w21znu3flu301Wnu3flu301Xnu3olu301Ynu3olu301Xnu3plu301Ynu3plu3/rj20ZrJ00yrJ00bsJ00cja400aXJ00oZJ00XZJ00caK00WdK00zeK00hhK00pgK00+eD00Wrb400nkK00ukK00elK00xlK00Yib400zfD00hlK00nmK00lkb400xmK00enK00mwJ00mnK00vnK00/oe500vpK00dqK00/gD00XrK00gsK00stK00xtK00viD00hwK00jwK00exK00WxK00fyK00gyK00xyK00jWK00rWK00WWK00tXK00ZXK00/XK00/XK00/XK00mrc400qdS00k+K00/+K00dXc400l/K00r/K00gaL00+eL00ybL00icL00idL00cfL00whL00qiL00tkL00dlL00emL00emL00zmL00lnL00tnL00coL00wyL00gqL00xyL00rsL00utL00hqK00ohM00o+L00u/L00naM00lYL00sbM00rbM00mfM00ehf400shM00xhM00giM00WiM00cjM00clM00ivf400kxf400mpM00XqM00hrM00yoM00gtM00oxD00YxD00iyM00+zM00+zM00iog400d+M00y+M00h/M00t/M00yyg400//M00gaN00tWN00cbN00bYD00adN00odN00agN00neN00eph400dkN00gph400olN00llN00YlN00bpN00cpN00pbE00ZpN00irN00ZrN00jtN00cdE00dmi400YdE00qvN00tvN00wvN00kwN00sYi500+xN00rzi400rzi400bqa100czN00czN00hgE00yvm400Woy400cXN00lXN00dhE00WYN00n+N00x+N00z/N00beO00WjE00YiE00ueO00uwj400hgO00ikO00mkO00okO00mkO00WlO00omO00snO00enO00pnO00+oO00spO00wpO00qqO00XqO00ZsO00rvO00uwO00qWO00myk400ZzO00YxO00iXO00dYO00e/O00r/k400cbP00f+O00jZO00orE00jdP00+dP00ZeP00xdP00mtE00pkP00mlP00kam400dpP00yxP00jsP00zyE00ruP00iyE00exE00smK00vmK00ayP00YuP00nfa100z+G00xyP00XyP00bzP00+WP00tWP00d+m400jWE00W/P00fYP00scQ00feQ00ndn400oeQ00/aQ00uiQ00ZYE00ckQ00dnQ00kpQ00ivQ00dvn400XwQ00yaF00bzQ00hfo400uWQ00ocF00sXQ00/YQ00WZQ00XZQ00nuo400lih400Wxo400ocR00Yfp400/fR00ngR00hdR00wiR00+jR00xlR00bkR00jlR00ylR00fmR00+ip400ujR00prR00otR00tjF00lwR00hwR00rwp400zpR00oXR00+Wp400oYp400g+R00zbS00+aS00XaS00wmF00kcS00ZdS00xdS00nfS00fjb400fkS00dtq400YmS00lZq400irS00vrS00qsS00iqr400auS00vuS00vzr400uas400WXS00lYS00mvF00fZS00yvF00yvF00hcT00YcT00rdT00feT00kgT00XyF00ejT00wbt400+jT00set400qlT00/mi400qqT00bZt400yZt400ecu400Y/F00iaG00uxT00thu400shu400ziu400tju400+yT00/yT00/yT00kWT00zbG00lYT00gcG00weG00Zav400ocU00meU00mgU00dhG00grv400wkU00Wuv400fwv400pmU00lpU00pjG00asU00ksU00psU00Ylw400hvw400hvw400oxU00cqG00lZw400g+U00j+U00hrG00aex400sgV00avG00ihV00dhV00aiV00gYx400dlV00byG00hoV00cqV00fsV00uzG00iry400hsy400zWG00zwy400WXV00+zy400vYV00W/V00faa100Wgz400djz400ada100inz400qda100/Wm400v+G00sfa100dia100laH00+ja100vvM00hZz400vZz400tYm400YYm400bqa100eqa100+Yd100ldH00rua100lua100Zua100tvK00rva100tva100Zva100gxa100YzW400fxa100Zya100dXa100nZa100dza100ZZa100h/a100xcb100tWa100k+a100m+a100Y+a100wbX400llX400vgX400ljH00rhb100thb100wib100k+Y400elb100mzX400ZkH00blH00rZX400sgY400llH00qsb100Ysb100htb100jtb100jvb100iub100oyb100cxb100zXb100izb100lXb100gYb100xoH00b/b100bac100zpH00adc100ddc100htZ400xgc100+gc100vrH00Whc100XfD00of+400gl+400+vH00hwH00avc100nxc100kYc100vcd100if/400lfd100bgd100Xid100xld100pz/400eac400lod100Ynd100qpd100+gc400uwd100yzd100sob500npb500uee100rhe100rie100ozb500Xie100yre100xwe100ywe100Yte100z/e100vaf100W/c500lmf100vmI00xnf100xld500gpI00dwf100snN00dzf100fke500Wqe500otI00wtI00a/f100kaf500svI00wef500lag100lag100jbg100wnf500chg100tzI00jjg100hng100cog100+pg100o+I00qzg500syg100ach100Zhh100ogJ00nhJ00hlh100ogi500yhJ00fii500oqi500rui500Xvh100wkJ00zxh100+xh100fyh100pyh100wyh100Xzh100aqj5"
+
+priv const BIDI_OTHER: u8 = 0u8
+priv const BIDI_L: u8 = 1u8
+priv const BIDI_R: u8 = 2u8
+priv const BIDI_AL: u8 = 3u8
+priv const BIDI_AN: u8 = 4u8
+priv const BIDI_EN: u8 = 5u8
+priv const BIDI_ES: u8 = 6u8
+priv const BIDI_CS: u8 = 7u8
+priv const BIDI_ET: u8 = 8u8
+priv const BIDI_BN: u8 = 9u8
+priv const BIDI_NSM: u8 = 10u8
+priv const BIDI_ON: u8 = 11u8
+
+priv fn idna_vdigit(b: u8) -> u64 {
+    if b >= 48u8 && b <= 57u8 {
+        (b - 48u8).to_u64() << 1u64
+    } else if b >= 65u8 && b <= 86u8 {
+        (b - 55u8).to_u64() << 1u64
+    } else if b >= 97u8 && b <= 122u8 {
+        ((b - 97u8).to_u64() << 1u64) | 1u64
+    } else if b >= 87u8 && b <= 90u8 {
+        ((b - 61u8).to_u64() << 1u64) | 1u64
+    } else if b == 43u8 {
+        (30u64 << 1u64) | 1u64
+    } else {
+        (31u64 << 1u64) | 1u64
+    }
+}
+
+priv fn idna_var_u(s: str, mut at: u64) -> u64 {
+    let val: u64 = 0u64
+    let shift: u64 = 0u64
+    loop {
+        let raw = idna_vdigit(s.byte(at))
+        at = at + 1u64
+        val = val | ((raw >> 1u64) << shift)
+        if (raw & 1u64) == 0u64 { break val }
+        shift = shift + 5u64
+    }
+}
+
+priv fn idna_in_ranges(s: str, c: u32) -> bool {
+    let target = c.to_u64()
+    let at: u64 = 0u64
+    let prev: u64 = 0u64
+    let n = s.len()
+    while at < n {
+        let gap = idna_var_u(s, mut at)
+        let span = idna_var_u(s, mut at)
+        let lo = prev + gap
+        if target < lo { return false }
+        let hi = lo + span
+        if target <= hi { return true }
+        prev = hi + 1u64
+    }
+    false
+}
+
+priv fn idna_bidi_class(c: u32) -> u8 {
+    if c < 0x80u32 {
+        if (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) { return BIDI_L }
+        if c >= 48u32 && c <= 57u32 { return BIDI_EN }
+        if c == 43u32 || c == 45u32 { return BIDI_ES }
+        if c == 44u32 || c == 46u32 || c == 47u32 || c == 58u32 { return BIDI_CS }
+        if c == 35u32 || c == 36u32 || c == 37u32 { return BIDI_ET }
+        if c <= 8u32 || (c >= 14u32 && c <= 27u32) || c == 127u32 { return BIDI_BN }
+        if c == 9u32 || c == 10u32 || c == 11u32 || c == 12u32 || c == 13u32 || (c >= 28u32 && c <= 32u32) {
+            return BIDI_OTHER
+        }
+        return BIDI_ON
+    }
+    if idna_in_ranges(IDNA_BIDI_R, c) { return BIDI_R }
+    if idna_in_ranges(IDNA_BIDI_AL, c) { return BIDI_AL }
+    if idna_in_ranges(IDNA_BIDI_AN, c) { return BIDI_AN }
+    if idna_in_ranges(IDNA_BIDI_EN, c) { return BIDI_EN }
+    if (in_char_ranges(regex.ucd.general_ranges("Mn"), c)
+        || in_char_ranges(regex.ucd.general_ranges("Me"), c))
+        && !(c == 0x0CBFu32 || c == 0x0CC6u32 || c == 0x11A07u32 || c == 0x11A08u32 || c == 0x11C3Fu32)
+    {
+        return BIDI_NSM
+    }
+    if idna_in_ranges(IDNA_BIDI_ES, c) { return BIDI_ES }
+    if idna_in_ranges(IDNA_BIDI_CS, c) { return BIDI_CS }
+    if idna_in_ranges(IDNA_BIDI_ET, c) { return BIDI_ET }
+    if idna_in_ranges(IDNA_BIDI_BN, c) { return BIDI_BN }
+    if idna_in_ranges(IDNA_BIDI_ON, c) { return BIDI_ON }
+    BIDI_L
+}
+
+priv fn idna_ccc(c: u32) -> u8 {
+    if c < 0x0300u32 { return 0u8 }
+    let target = c.to_u64()
+    let at: u64 = 0u64
+    let prev: u64 = 0u64
+    let n = IDNA_UCD_CCC.len()
+    while at < n {
+        let d = idna_var_u(IDNA_UCD_CCC, mut at)
+        let v = idna_var_u(IDNA_UCD_CCC, mut at)
+        let cp = prev + d
+        if target < cp { return 0u8 }
+        if target == cp { return v.to_u8() }
+        prev = cp + 1u64
+    }
+    0u8
+}
+
+priv fn idna_canon_decomp_step(c: u32, mut out: Vec<u32>) -> bool {
+    if c >= 0xAC00u32 && c <= 0xD7A3u32 {
+        let s_idx = c - 0xAC00u32
+        let l = 0x1100u32 + s_idx / 588u32
+        let v = 0x1161u32 + (s_idx % 588u32) / 28u32
+        let t = s_idx % 28u32
+        out.push(l)
+        out.push(v)
+        if t > 0u32 { out.push(0x11A7u32 + t) }
+        return true
+    }
+    if c < 0x00C0u32 { return false }
+    let target = c.to_u64()
+    let at: u64 = 0u64
+    let prev: u64 = 0u64
+    let n = IDNA_UCD_CANON.len()
+    while at < n {
+        let d = idna_var_u(IDNA_UCD_CANON, mut at)
+        let tag = idna_var_u(IDNA_UCD_CANON, mut at)
+        let p0 = idna_var_u(IDNA_UCD_CANON, mut at)
+        let p1 = if tag == 0u64 { 0u64 } else { idna_var_u(IDNA_UCD_CANON, mut at) }
+        let cp = prev + d
+        if target < cp { return false }
+        if target == cp {
+            out.push(p0.to_u32())
+            if tag != 0u64 { out.push(p1.to_u32()) }
+            return true
+        }
+        prev = cp + 1u64
+    }
+    false
+}
+
+priv fn idna_canon_decompose(c: u32, mut out: Vec<u32>) {
+    let pair: Vec<u32> = []
+    if !idna_canon_decomp_step(c, mut pair) {
+        out.push(c)
+        return
+    }
+    for i in 0..pair.len() {
+        idna_canon_decompose(pair[i], mut out)
+    }
+}
+
+priv fn idna_canon_compose(a: u32, b: u32) -> Option<u32> {
+    if a >= 0x1100u32 && a <= 0x1112u32 && b >= 0x1161u32 && b <= 0x1175u32 {
+        let l_idx = a - 0x1100u32
+        let v_idx = b - 0x1161u32
+        return .Some(0xAC00u32 + (l_idx * 21u32 + v_idx) * 28u32)
+    }
+    if a >= 0xAC00u32 && a <= 0xD7A3u32 && ((a - 0xAC00u32) % 28u32) == 0u32 && b >= 0x11A8u32 && b <= 0x11C2u32 {
+        return .Some(a + (b - 0x11A7u32))
+    }
+    let at: u64 = 0u64
+    let prev: u64 = 0u64
+    let n = IDNA_UCD_CANON.len()
+    let a64 = a.to_u64()
+    let b64 = b.to_u64()
+    while at < n {
+        let d = idna_var_u(IDNA_UCD_CANON, mut at)
+        let tag = idna_var_u(IDNA_UCD_CANON, mut at)
+        let p0 = idna_var_u(IDNA_UCD_CANON, mut at)
+        let p1 = if tag == 0u64 { 0u64 } else { idna_var_u(IDNA_UCD_CANON, mut at) }
+        let cp = prev + d
+        if tag == 2u64 && p0 == a64 && p1 == b64 {
+            return .Some(cp.to_u32())
+        }
+        prev = cp + 1u64
+    }
+    .None
+}
+
+priv fn idna_nfc(input: Vec<u32>) -> Vec<u32> {
+    let needs_norm = for i in 0..input.len() {
+        if input[i] >= 0x00C0u32 { break true }
+    } else {
+        false
+    }
+    if !needs_norm { return input.clone() }
+
+    let buf_cps: Vec<u32> = []
+    for i in 0..input.len() {
+        idna_canon_decompose(input[i], mut buf_cps)
+    }
+
+    let n = buf_cps.len()
+    let i: u64 = 1u64
+    while i < n {
+        let cur_ccc = idna_ccc(buf_cps[i])
+        if cur_ccc > 0u8 {
+            let j = i
+            while j > 0u64 {
+                let prev_ccc = idna_ccc(buf_cps[j - 1u64])
+                if prev_ccc > cur_ccc {
+                    let tmp = buf_cps[j]
+                    buf_cps[j] = buf_cps[j - 1u64]
+                    buf_cps[j - 1u64] = tmp
+                    j = j - 1u64
+                } else {
+                    break
+                }
+            }
+        }
+        i = i + 1u64
+    }
+
+    let out: Vec<u32> = []
+    let starter_idx: Option<u64> = .None
+    let last_ccc: u8 = 0u8
+    for k in 0..n {
+        let ch = buf_cps[k]
+        let ccc = idna_ccc(ch)
+        if starter_idx is .Some(si) {
+            if (last_ccc == 0u8 || last_ccc < ccc) && idna_canon_compose(out[si], ch) is .Some(comp) {
+                out[si] = comp
+                continue
+            }
+        }
+        if ccc == 0u8 {
+            starter_idx = .Some(out.len())
+            last_ccc = 0u8
+        } else {
+            last_ccc = ccc
+        }
+        out.push(ch)
+    }
+    out
+}
+
+priv fn vec_u32_eq(a: Vec<u32>, b: Vec<u32>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if a[i] != b[i] { return false }
+    }
+    true
+}
+
+priv fn punycode_encode_digit(d: u64) -> u8 {
+    if d < 26u64 {
+        (d + 97u64).to_u8()
+    } else {
+        (d - 26u64 + 48u64).to_u8()
+    }
+}
+
+priv fn encode_punycode(u: Vec<u32>) -> Option<Vec<u8>> {
+    let out: Vec<u8> = []
+    let ulen = u.len()
+    let basic_count: u64 = 0u64
+    for i in 0..ulen {
+        let c = u[i]
+        if c < 0x80u32 {
+            out.push(c.to_u8())
+            basic_count = basic_count + 1u64
+        }
+    }
+    let h = basic_count
+    if basic_count > 0u64 {
+        out.push(45u8)
+    }
+
+    let n: u64 = 128u64
+    let delta: u64 = 0u64
+    let bias: u64 = 72u64
+
+    while h < ulen {
+        let m: u64 = 0x11_0000u64
+        for i in 0..ulen {
+            let c = u[i].to_u64()
+            if c >= n && c < m { m = c }
+        }
+        if m == 0x11_0000u64 { return .None }
+        let diff = m - n
+        if diff > (0xFFFF_FFFFu64 - delta) / (h + 1u64) { return .None }
+        delta = delta + diff * (h + 1u64)
+        n = m
+
+        for i in 0..ulen {
+            let c = u[i].to_u64()
+            if c < n {
+                if delta >= 0xFFFF_FFFFu64 { return .None }
+                delta = delta + 1u64
+            } else if c == n {
+                let q = delta
+                let k: u64 = 36u64
+                loop {
+                    let t = if k <= bias {
+                        1u64
+                    } else if k >= bias + 26u64 {
+                        26u64
+                    } else {
+                        k - bias
+                    }
+                    if q < t { break }
+                    let base_minus_t = 36u64 - t
+                    out.push(punycode_encode_digit(t + ((q - t) % base_minus_t)))
+                    q = (q - t) / base_minus_t
+                    k = k + 36u64
+                }
+                out.push(punycode_encode_digit(q))
+                bias = punycode_adapt(delta, h + 1u64, h == basic_count)
+                delta = 0u64
+                h = h + 1u64
+            }
+        }
+        delta = delta + 1u64
+        n = n + 1u64
+    }
+    .Some(out)
+}
+
+priv fn is_uts46_ignored(c: u32) -> bool {
+    c == 0x00ADu32
+        || c == 0x034Fu32
+        || c == 0x1806u32
+        || (c >= 0x180Bu32 && c <= 0x180Du32)
+        || c == 0x180Fu32
+        || c == 0x200Bu32
+        || c == 0x2060u32
+        || c == 0x2064u32
+        || (c >= 0xFE00u32 && c <= 0xFE0Fu32)
+        || c == 0xFEFFu32
+        || (c >= 0xE0100u32 && c <= 0xE01EFu32)
+}
+
+priv fn idna_fold_upper(c: u32) -> u32 {
+    let folds = regex.ucd.simple_folds()
+    let lo: u64 = 0u64
+    let hi = folds.len()
+    let target = c.to_u64()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2u64
+        let f = folds.get(mid)
+        if target < f.plain {
+            hi = mid
+        } else if target > f.plain {
+            lo = mid + 1u64
+        } else {
+            return f.folded.to_u32()
+        }
+    }
+    c
+}
+
+priv fn idna_map_input(s: str) -> Option<Vec<u32>> {
+    let out: Vec<u32> = []
+    let pos: u64 = 0u64
+    let n = s.len()
+    while pos < n {
+        let .Some((c, next_pos)) = decode_utf8_at(s, pos) else { return .None }
+        pos = next_pos
+        if c == 0x002Eu32 || c == 0x3002u32 || c == 0xFF0Eu32 || c == 0xFF61u32 {
+            out.push(0x002Eu32)
+        } else if is_uts46_ignored(c) {
+            continue
+        } else if c >= 65u32 && c <= 90u32 {
+            out.push(c + 32u32)
+        } else if c >= 0xFF01u32 && c <= 0xFF5Eu32 {
+            let ascii = c - 0xFEE0u32
+            if ascii >= 65u32 && ascii <= 90u32 {
+                out.push(ascii + 32u32)
+            } else {
+                out.push(ascii)
+            }
+        } else if c >= 0x80u32
+            && (in_char_ranges(regex.ucd.general_ranges("Lu"), c)
+                || in_char_ranges(regex.ucd.general_ranges("Lt"), c))
+        {
+            out.push(idna_fold_upper(c))
+        } else {
+            out.push(c)
+        }
+    }
+    .Some(out)
+}
+
+priv fn is_idna_pvalid_exception(c: u32) -> bool {
+    c == 0x00DFu32
+        || c == 0x03C2u32
+        || c == 0x06FDu32
+        || c == 0x06FEu32
+        || c == 0x0F0Bu32
+        || c == 0x3007u32
+}
+
+priv fn is_idna_letter_digit(c: u32) -> bool {
+    in_char_ranges(regex.ucd.general_ranges("Ll"), c)
+        || in_char_ranges(regex.ucd.general_ranges("Lo"), c)
+        || in_char_ranges(regex.ucd.general_ranges("Lm"), c)
+        || in_char_ranges(regex.ucd.general_ranges("Nd"), c)
+        || in_char_ranges(regex.ucd.general_ranges("Mn"), c)
+        || in_char_ranges(regex.ucd.general_ranges("Mc"), c)
+}
+
+priv fn is_valid_idna_u_label(u: Vec<u32>) -> bool {
+    let ulen = u.len()
+    if ulen == 0u64 { return false }
+    if u[0u64] == 45u32 || u[ulen - 1u64] == 45u32 { return false }
+    if ulen >= 4u64 && u[2u64] == 45u32 && u[3u64] == 45u32 { return false }
+    if is_idna_combining_mark(u[0u64]) { return false }
+
+    let has_arabic_indic = false
+    let has_ext_arabic_indic = false
+    let has_katakana_mid_dot = false
+    let has_cjk_for_mid_dot = false
+
+    for i in 0..ulen {
+        let c = u[i]
+        if c < 0x80u32 {
+            if !((c >= 97u32 && c <= 122u32) || (c >= 48u32 && c <= 57u32) || c == 45u32) {
+                return false
+            }
+        } else {
+            if c <= 0x9Fu32 || (c >= 0xD800u32 && c <= 0xDFFFu32) || c > 0x10FFFFu32 {
+                return false
+            }
+            if (c & 0xFFFFu32) >= 0xFFFEu32 || (c >= 0xFDD0u32 && c <= 0xFDEFu32) {
+                return false
+            }
+            if is_idna_disallowed_exception(c) { return false }
+            if c == 0x00B7u32 {
+                if i == 0u64 || i + 1u64 >= ulen { return false }
+                if u[i - 1u64] != 0x006Cu32 || u[i + 1u64] != 0x006Cu32 { return false }
+            } else if c == 0x0375u32 {
+                if i + 1u64 >= ulen || !regex.ucd.in_script("Greek", u[i + 1u64]) { return false }
+            } else if c == 0x05F3u32 || c == 0x05F4u32 {
+                if i == 0u64 || !regex.ucd.in_script("Hebrew", u[i - 1u64]) { return false }
+            } else if c == 0x30FBu32 {
+                has_katakana_mid_dot = true
+            } else if c == 0x200Cu32 {
+                if !check_zwnj_context(u, i) { return false }
+            } else if c == 0x200Du32 {
+                if i == 0u64 || !is_unicode_virama(u[i - 1u64]) { return false }
+            } else if !is_idna_pvalid_exception(c) && !is_idna_letter_digit(c) {
+                return false
+            }
+
+            if c >= 0x0660u32 && c <= 0x0669u32 {
+                has_arabic_indic = true
+            } else if c >= 0x06F0u32 && c <= 0x06F9u32 {
+                has_ext_arabic_indic = true
+            }
+            if regex.ucd.in_script("Hiragana", c)
+                || regex.ucd.in_script("Katakana", c)
+                || regex.ucd.in_script("Han", c)
+            {
+                has_cjk_for_mid_dot = true
+            }
+        }
+    }
+
+    if has_arabic_indic && has_ext_arabic_indic { return false }
+    if has_katakana_mid_dot && !has_cjk_for_mid_dot { return false }
+    true
+}
+
+priv fn check_bidi_label(u: Vec<u32>) -> bool {
+    let ulen = u.len()
+    if ulen == 0u64 { return false }
+    let first = idna_bidi_class(u[0u64])
+    if first == BIDI_R || first == BIDI_AL {
+        let has_en = false
+        let has_an = false
+        let last_non_nsm = first
+        for i in 0..ulen {
+            let cls = idna_bidi_class(u[i])
+            if cls != BIDI_R
+                && cls != BIDI_AL
+                && cls != BIDI_AN
+                && cls != BIDI_EN
+                && cls != BIDI_ES
+                && cls != BIDI_CS
+                && cls != BIDI_ET
+                && cls != BIDI_ON
+                && cls != BIDI_BN
+                && cls != BIDI_NSM
+            {
+                return false
+            }
+            if cls == BIDI_EN { has_en = true }
+            if cls == BIDI_AN { has_an = true }
+            if cls != BIDI_NSM { last_non_nsm = cls }
+        }
+        if has_en && has_an { return false }
+        return last_non_nsm == BIDI_R || last_non_nsm == BIDI_AL || last_non_nsm == BIDI_EN || last_non_nsm == BIDI_AN
+    }
+    if first == BIDI_L {
+        let last_non_nsm = first
+        for i in 0..ulen {
+            let cls = idna_bidi_class(u[i])
+            if cls != BIDI_L
+                && cls != BIDI_EN
+                && cls != BIDI_ES
+                && cls != BIDI_CS
+                && cls != BIDI_ET
+                && cls != BIDI_ON
+                && cls != BIDI_BN
+                && cls != BIDI_NSM
+            {
+                return false
+            }
+            if cls != BIDI_NSM { last_non_nsm = cls }
+        }
+        return last_non_nsm == BIDI_L || last_non_nsm == BIDI_EN
+    }
+    false
+}
+
+priv fn check_bidi_domain(labels: Vec<Vec<u32>>) -> bool {
+    let is_bidi = false
+    for i in 0..labels.len() {
+        let u = labels[i]
+        for j in 0..u.len() {
+            let cls = idna_bidi_class(u[j])
+            if cls == BIDI_R || cls == BIDI_AL || cls == BIDI_AN {
+                is_bidi = true
+                break
+            }
+        }
+        if is_bidi { break }
+    }
+    if !is_bidi { return true }
+    for i in 0..labels.len() {
+        if !check_bidi_label(labels[i]) { return false }
+    }
+    true
+}
+
+priv fn decode_and_verify_a_label(ascii_lower: str) -> Option<Vec<u32>> {
+    let .Some(u) = decode_punycode(ascii_lower) else { return .None }
+    let has_non_ascii = for i in 0..u.len() {
+        if u[i] >= 0x80u32 { break true }
+    } else {
+        false
+    }
+    if !has_non_ascii { return .None }
+    if !vec_u32_eq(idna_nfc(u), u) { return .None }
+    if !is_valid_idna_u_label(u) { return .None }
+    let .Some(reenc) = encode_punycode(u) else { return .None }
+    if reenc.len() != ascii_lower.len() { return .None }
+    for i in 0..reenc.len() {
+        if reenc[i] != ascii_lower.byte(i) { return .None }
+    }
+    .Some(u)
+}
+
+priv fn is_valid_idn_hostname(s: str) -> bool {
+    if s.len() == 0u64 { return false }
+    let .Some(mapped) = idna_map_input(s) else { return false }
+    let norm = idna_nfc(mapped)
+    let n = norm.len()
+    if n == 0u64 { return false }
+
+    let u_labels: Vec<Vec<u32>> = []
+    let total_a_len: u64 = 0u64
+    let pos: u64 = 0u64
+
+    while pos < n {
+        let start = pos
+        while pos < n && norm[pos] != 0x002Eu32 {
+            pos = pos + 1u64
+        }
+        let lbl_len = pos - start
+        if lbl_len == 0u64 { return false }
+
+        let lbl: Vec<u32> = Vec.with_capacity(lbl_len)
+        let has_non_ascii = false
+        for i in start..pos {
+            let c = norm[i]
+            if c >= 0x80u32 { has_non_ascii = true }
+            lbl.push(c)
+        }
+
+        let a_len: u64 = 0u64
+        if !has_non_ascii {
+            if lbl_len > 63u64 { return false }
+            if lbl[0u64] == 45u32 || lbl[lbl_len - 1u64] == 45u32 { return false }
+            for i in 0..lbl_len {
+                let c = lbl[i]
+                if !((c >= 97u32 && c <= 122u32) || (c >= 48u32 && c <= 57u32) || c == 45u32) {
+                    return false
+                }
+            }
+            if lbl_len >= 4u64 && lbl[0u64] == 120u32 && lbl[1u64] == 110u32 && lbl[2u64] == 45u32 && lbl[3u64] == 45u32 {
+                let enc_bytes: Vec<u8> = Vec.with_capacity(lbl_len - 4u64)
+                for i in 4u64..lbl_len {
+                    enc_bytes.push(lbl[i].to_u8())
+                }
+                let enc_str = try {
+                    std.text.from_utf8_slice(enc_bytes)?
+                } catch {
+                    std.Malformed { .. } => return false,
+                }
+                let .Some(u) = decode_and_verify_a_label(enc_str) else { return false }
+                u_labels.push(u)
+            } else {
+                u_labels.push(lbl)
+            }
+            a_len = lbl_len
+        } else {
+            if !is_valid_idna_u_label(lbl) { return false }
+            let .Some(enc) = encode_punycode(lbl) else { return false }
+            a_len = 4u64 + enc.len()
+            if a_len > 63u64 { return false }
+            u_labels.push(lbl)
+        }
+
+        if total_a_len > 0u64 { total_a_len = total_a_len + 1u64 }
+        total_a_len = total_a_len + a_len
+        if total_a_len > 253u64 { return false }
+
+        if pos < n {
+            pos = pos + 1u64
+            if pos == n { return false }
+        }
+    }
+
+    check_bidi_domain(u_labels)
+}
