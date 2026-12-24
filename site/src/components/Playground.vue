@@ -1,5 +1,6 @@
 <script setup lang="ts" vapor>
 import { computed, onMounted, ref, watch } from "vue";
+import JsonEditor from "./JsonEditor.vue";
 import wasmUrl from "../../playground/playground.wasm?url";
 import { createValidator, fromHash, lineAndColumn, toHash, type Input, type Report, type Validate } from "../playground.ts";
 import { data as examples } from "../playground.data.ts";
@@ -79,15 +80,11 @@ onMounted(() => {
     <div class="editors">
       <label>
         <span>Schema</span>
-        <textarea v-model="schema" spellcheck="false" autocapitalize="off" autocomplete="off"
-          :aria-invalid="'schemaError' in state || ('syntax' in state && state.syntax.input === 'schema')"
-          @focus="load().catch(() => {})"></textarea>
+        <JsonEditor v-model="schema" :invalid="'schemaError' in state || ('syntax' in state && state.syntax.input === 'schema')" @focus="load().catch(() => {})" />
       </label>
       <label>
         <span>Value</span>
-        <textarea v-model="value" spellcheck="false" autocapitalize="off" autocomplete="off"
-          :aria-invalid="'syntax' in state && state.syntax.input === 'value'"
-          @focus="load().catch(() => {})"></textarea>
+        <JsonEditor v-model="value" :invalid="'syntax' in state && state.syntax.input === 'value'" @focus="load().catch(() => {})" />
       </label>
     </div>
     <div class="report" role="status">
