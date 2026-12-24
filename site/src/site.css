@@ -74,8 +74,8 @@ header, header nav, .brand, footer {
   align-items: center;
   gap: var(--spacing-gap-l);
 }
+header { justify-content: space-between; }
 header, footer {
-  justify-content: space-between;
   min-height: 5rem;
   font-size: .9375rem;
 }
@@ -233,6 +233,11 @@ code, pre { font-family: inherit; }
   .shiki { font-size: .875rem; padding: 2.75rem 1rem 1rem; }
   .copy { position: absolute; margin: 0; top: .1rem; right: .35rem; }
   table { display: block; overflow-x: auto; }
+  table:not(:has(th:nth-child(3))) {
+    thead { display: none; }
+    :is(tbody, tr, td) { display: block; }
+    td:first-child { border: 0; padding-bottom: 0; }
+  }
   th, td { padding: .65rem; }
 }
 
@@ -267,7 +272,7 @@ body:has(.hero) {
 body:has(.hero) :is(header, footer) { min-height: var(--bar); font-size: inherit; }
 footer { justify-content: center; }
 header a, footer a, section a { display: inline-flex; align-items: center; min-height: 40px; }
-.brand { font-size: 1.2em; }
+body:has(.hero) .brand { font-size: 1.2em; }
 section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -318,12 +323,12 @@ mark, .hit { color: var(--ground) !important; background: linear-gradient(var(--
 mark { padding-inline: .18em; }
 .install { align-self: start; }
 .install .secondary { min-width: 12ch; }
-#install, .blood { display: grid; grid-template-columns: minmax(0,1fr); }
-#install > div, .blood > div { grid-area: 1 / 1; }
-#install [aria-hidden=true], .blood [aria-hidden=true] { visibility: hidden; }
+.install #install, .blood { display: grid; grid-template-columns: minmax(0,1fr); }
+.install #install > div, .blood > div { grid-area: 1 / 1; }
+.install #install [aria-hidden=true], .blood [aria-hidden=true] { visibility: hidden; }
 section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .85em 1em; border: none; overflow-wrap: anywhere; }
-#install { margin: .7em 0; background: var(--code-background); align-items: center; }
-#install pre.shiki { font-size: clamp(12px, .965vw, 22px); }
+.install #install { margin: .7em 0; background: var(--code-background); align-items: center; }
+.install #install pre.shiki { font-size: clamp(12px, .965vw, 22px); }
 .install a { gap: .7em; font-size: 1.1em; }
 .bench { grid-area: 1 / 2 / 3; display: grid; justify-items: center; position: relative; }
 .bench::before {
@@ -553,13 +558,12 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   body:has(.hero) { --size: 15px; --bar: 56px; }
   body:has(.hero) :is(header, footer) { font-size: 13px; gap: .75em; }
   header nav { gap: 1em; }
-  .brand { font-size: 1.05em; gap: .3em; }
-  .brand img { width: 24px; }
+  body:has(.hero) .brand { font-size: 1.05em; gap: .3em; }
+  body:has(.hero) .brand img { width: 24px; }
   section { padding-block: 2em; }
   section.hero { padding-top: 1em; }
   .heading { display: block; }
   .heading h2 { font-size: clamp(32px, 8.7vw, 52px); margin-bottom: .45em; }
-  .heading p { text-wrap: pretty; }
   .intro p { font-size: 1em; }
   .slip button { grid-template-columns: 16% 33% 1fr; }
   .slip b { padding-inline: .3em; min-width: 9.5ch; }

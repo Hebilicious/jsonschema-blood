@@ -154,7 +154,7 @@ async function open() {
   const mode = tab.value;
   if (!cases.value) await inspect();
   const test = cases.value?.[index];
-  if (test && mode === tab.value) emit("open", test.input);
+  if (test && index === active.value && mode === tab.value) emit("open", test.input);
 }
 </script>
 

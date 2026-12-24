@@ -106,8 +106,10 @@ watch(() => props.test, test => {
 onMounted(async () => {
   const shared = fromHash(location.hash);
   if (!shared) return;
+  document.getElementById("playground")?.scrollIntoView();
   if (new URLSearchParams(location.hash.slice(1)).get("suite") === "true") {
     const before = input.value;
+    state.value = { loading: true };
     try {
       const { loadSuite } = await import("../suite.ts");
       const suite = await loadSuite();
@@ -116,7 +118,6 @@ onMounted(async () => {
       if (before === input.value) state.value = { failure: "Could not load the tests" };
     }
   } else show(shared);
-  document.getElementById("playground")?.scrollIntoView();
 });
 </script>
 
@@ -135,7 +136,7 @@ onMounted(async () => {
       </div>
       <div id="example" role="tabpanel" :aria-labelledby="'example-' + selected">
         <Tabs name="Editor" id="editors" v-model="side" :labels="['Schema', 'Value']" />
-        <div class="editors" id="editors" role="tabpanel" :aria-labelledby="'editors-' + side" :class="{ schema: !side, imported: !preset }">
+        <div class="editors" id="editors" role="group" aria-label="Schema and value" :class="{ schema: !side, imported: !preset }">
           <label>
             <span>Schema</span>
             <JsonEditor v-model="schema" name="Schema" :mark="schemaMark" :invalid="'schemaError' in state || ('syntax' in state && state.syntax.input === 'schema')" @focus="load().catch(() => {})" />
