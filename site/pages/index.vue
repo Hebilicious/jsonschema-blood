@@ -70,7 +70,7 @@ async function openTest(input: Input) {
   <section id="playground">
     <div class="heading">
       <h2>Playground</h2>
-      <p>Edit the schema or the value, and the result follows as you type. The validator is <a :href="repository + '/blob/main/site/playground/wasm/playground.blood'">written in Blood ↗</a> and runs here as WebAssembly. The rest of this page is TypeScript.</p>
+      <p>Edit the schema or value. Validated live by <a :href="repository + '/blob/main/site/playground/wasm/playground.blood'">Blood&nbsp;(WebAssembly)&nbsp;↗</a>.</p>
       <a href="/docs/validation/">Validation →</a>
     </div>
     <Playground :test="test" />
@@ -94,9 +94,7 @@ async function openTest(input: Input) {
   <section id="suite">
     <div class="heading">
       <h2>Every required test passes</h2>
-      <p>These are the official JSON Schema tests. Blood checks every value, here in your browser. TypeScript only compares its answers with the expected ones.<br>
-        <a href="/docs/formats/">5 of the 19 formats are not checked.</a>
-      </p>
+      <p>Official Draft 2020-12 test suite, validated in-browser by Blood (WebAssembly). <a href="/docs/formats/">14 of 19 formats checked →</a></p>
       <a href="/docs/compliance/">Compliance →</a>
     </div>
     <Suite @open="openTest" />
