@@ -1,0 +1,7 @@
+{
+  "summary": "Remove tracked symlinks so blood pkg fetch succeeds on GitHub tags.",
+  "kind": "fix",
+  "changes": {
+    "jsonschema": "patch"
+  }
+}
