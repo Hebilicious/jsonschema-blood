@@ -58,6 +58,6 @@ defineOptions({
   </section>
   <section class="row">
     <h2>Bad input returns an error</h2>
-    <p>A malformed schema fails to compile with a <code>SchemaError</code> that points at the keyword. Reference cycles and values nested past 256 levels fail validation, and the program keeps running.</p>
+    <p>A malformed schema fails to compile with a <code>SchemaError</code> that points at the keyword. A reference cycle fails validation, and the program keeps running.</p>
   </section>
 </template>

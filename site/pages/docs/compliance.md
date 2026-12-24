@@ -32,6 +32,7 @@ An exponent as large as `1e4000000000000000000` works in `const` and `maximum`.
 
 ## Limits
 
+- `std.json.Value.parse` refuses JSON nested deeper than 128 levels, before this package sees it. Values you build in code can go deeper.
 - Schemas nested deeper than 256 levels fail to compile with a `SchemaError`.
 - Validation stops at 256 levels and reports `maximum validation depth exceeded`. Following a `$ref` counts as a level, so a recursive schema reaches the limit on shallower data.
 - `json_equal` returns `false` for values nested deeper than 256 levels, even when they are the same.
