@@ -29,7 +29,7 @@ tasks:
       && blood pkg fetch
       && export BLOOD_CC="$(proto bin --reporter text wasi-sdk)" BLOOD_WASM_LD="$PWD/wasm-ld.sh"
       && blood --db .blood build playground.validate --release --opt s --emit cdylib --target wasm32-unknown-unknown -o playground.wasm
-    inputs: ["playground/workspace.blood", "playground/package.lock", "playground/wasm-ld.sh", "playground/wasm/**/*", "/package.blood", "/src/**/*.blood", "/.prototools"]
+    inputs: ["playground/.prototools", "playground/wasi-sdk.toml", "playground/workspace.blood", "playground/package.lock", "playground/wasm-ld.sh", "playground/wasm/**/*", "/package.blood", "/src/**/*.blood", "/.prototools"]
     outputs: ["playground/playground.wasm"]
     toolchains: ["system"]
 

@@ -83,7 +83,8 @@ jobs:
 
       - name: Install the site's tools and dependencies
         run: |
-          for tool in node pnpm blood wasi-sdk; do proto install --yes --quiet "$tool"; done
+          for tool in node pnpm blood; do proto install --yes --quiet "$tool"; done
+          (cd site/playground && proto install --yes --quiet wasi-sdk)
           pnpm install --frozen-lockfile
 
       - name: Type-check and build the site
