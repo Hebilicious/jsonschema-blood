@@ -30,7 +30,7 @@ onMounted(() => {
 
 function addCopyButtons() {
   if (!navigator.clipboard) return;
-  for (const pre of document.querySelectorAll("pre.shiki")) {
+  for (const pre of document.querySelectorAll(".prose pre.shiki")) {
     if (pre.querySelector(".copy")) continue;
     const button = document.createElement("button");
     button.className = "copy";
@@ -68,5 +68,5 @@ function addCopyButtons() {
     </nav>
     <main id="content" tabindex="-1" :class="{ prose: page.path !== '/' }"><RouterView /></main>
   </div>
-  <footer><a :href="repository">Source <span aria-hidden="true">↗</span></a> MIT</footer>
+  <footer><a href="/docs/">docs ↗</a><a :href="repository">GitHub ↗</a><a :href="repository + '/blob/main/LICENSE'">MIT licence ↗</a></footer>
 </template>

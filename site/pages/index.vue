@@ -1,8 +1,12 @@
 <script setup lang="ts" vapor>
+import { exhibit } from "../src/exhibits/visible.ts";
+import { ref, shallowRef } from "vue";
 import Playground from "../src/components/Playground.vue";
 import Stamp from "../src/components/Stamp.vue";
-import { repository } from "../src/nav.ts";
+import Tabs from "../src/components/Tabs.vue";
 import { data } from "../src/home.data.ts";
+import type { Input } from "../src/playground.ts";
+import { useVoice } from "../src/sound.ts";
 
 defineOptions({
   __page: {
@@ -12,58 +16,90 @@ defineOptions({
     headings: [],
   },
 });
+
+const Suite = exhibit("suite", () => import("../src/components/Suite.vue"));
+const Numbers = exhibit("numbers", () => import("../src/components/Numbers.vue"));
+const Formats = exhibit("formats", () => import("../src/components/Formats.vue"));
+const References = exhibit("references", () => import("../src/components/References.vue"));
+
+const install = ref(0);
+const copy = ref("copy");
+const play = useVoice();
+const test = shallowRef<Input>();
+async function copyInstall() {
+  const tab = install.value;
+  const source = document.querySelector("#install code")!.textContent;
+  try {
+    await navigator.clipboard.writeText(source);
+    if (tab === install.value) copy.value = "copied";
+    play("stamp");
+  } catch {
+    copy.value = "select text";
+  }
+}
+function openTest(input: Input) {
+  test.value = input;
+  document.querySelector<HTMLElement>("#playground textarea")?.focus({ preventScroll: true });
+  document.getElementById("playground")?.scrollIntoView();
+}
+const count = (n: number) => n.toLocaleString("en-US");
 </script>
 
 <template>
   <section class="hero">
-    <div>
+    <div class="intro">
       <h1>jsonschema<span class="sr"> for Blood</span></h1>
-      <p>A JSON Schema <mark>Draft 2020-12</mark> validator written in Blood. It passes all 1,300 required tests of the official suite, and <code>regex</code> is its only dependency.</p>
-      <div class="actions">
-        <a class="primary" href="/docs/">Get started <span aria-hidden="true">→</span></a>
-        <a :href="repository">GitHub <span aria-hidden="true">↗</span></a>
-      </div>
+      <p>A JSON Schema <mark>Draft 2020-12</mark> validator written in Blood. It passes {{ data.sheets[0].passed === data.sheets[0].total ? "all " : "" }}{{ count(data.sheets[0].passed) }} required tests of the official suite, and <code>regex</code> is its only dependency.</p>
     </div>
     <Stamp />
+    <div class="install">
+      <Tabs id="install" name="install" v-model="install" :labels="['package.blood', 'terminal']" @choose="copy = 'copy'" />
+      <div id="install" role="tabpanel" :aria-labelledby="'install-' + install">
+        <div v-html="data.install[install]"></div>
+        <button aria-live="polite" @click="copyInstall">{{ copy }}</button>
+      </div>
+      <div class="actions"><a href="/docs/">get started ↗</a><a href="#playground">try it ↓</a></div>
+    </div>
   </section>
   <section id="playground" class="row">
-    <h2>Try it</h2>
-    <p>This is the package itself, compiled from Blood to WebAssembly. It runs in your browser, and what you type stays there.</p>
-    <Playground />
-  </section>
-  <section class="row">
-    <h2>Install</h2>
-    <div>
-      <p>Add the dependency to <code>package.blood</code>, then run <code>blood pkg lock &amp;&amp; blood pkg fetch</code>.</p>
-      <div v-html="data.install"></div>
+    <div class="rail">
+      <h2>try it</h2>
+      <p>the package runs in your browser as WebAssembly. what you type stays here.</p>
+      <p>tested with Blood 0.0.21.</p>
+      <a href="/docs/validation/">validation ↗</a>
     </div>
+    <Playground :test="test" />
   </section>
-  <section class="row">
-    <h2>Validate an order</h2>
-    <div>
-      <p><code>validate</code> checks the whole value and returns every error it finds, each with a JSON Pointer to the value that failed.</p>
-      <div v-html="data.example"></div>
-      <p>It prints</p>
-      <div class="output" v-html="data.output"></div>
+  <section id="suite" class="row">
+    <div class="rail">
+      <h2>the official suite</h2>
+      <p>{{ count(data.sheets[0].passed) }} of {{ count(data.sheets[0].total) }} required tests pass across {{ data.sheets[0].files.length }} files.</p>
+      <p>{{ data.sheets[1].passed }} of {{ data.sheets[1].total }} format tests pass for the {{ data.formats.length }} formats the package checks.</p>
+      <a href="/docs/compliance/">coverage ↗</a>
     </div>
+    <Suite @open="openTest" />
   </section>
-  <section class="row">
-    <h2>Test results</h2>
-    <div>
-      <dl>
-        <div><dt>1,300 / 1,300</dt><dd>required Draft 2020-12 tests, from all 46 files</dd></div>
-        <div><dt>661 / 661</dt><dd>optional format tests, for the 14 formats it implements</dd></div>
-        <div><dt>1</dt><dd>dependency, <code>regex</code> from the Blood package set</dd></div>
-      </dl>
-      <p>CI runs both suites on every pull request. <a href="/docs/compliance/">What is covered, and what is not</a></p>
+  <section id="numbers" class="row">
+    <div class="rail">
+      <h2>numbers</h2>
+      <p>jsonschema compares the digits in the JSON text. JavaScript rounds them to the nearest number it can store.</p>
     </div>
+    <Numbers />
   </section>
-  <section class="row">
-    <h2>Decimal numbers stay decimal</h2>
-    <p>Numbers are compared digit by digit, never as floats. <code>19.99</code> is a multiple of <code>0.01</code>, and <code>9007199254740993</code> is greater than <code>9007199254740992</code>.</p>
+  <section id="formats" class="row">
+    <div class="rail">
+      <h2>formats</h2>
+      <p>by default, a format is a note on a string. turn on <code>format_assertion</code> to check it.</p>
+      <a href="/docs/formats/">formats ↗</a>
+    </div>
+    <Formats />
   </section>
-  <section class="row">
-    <h2>Bad input returns an error</h2>
-    <p>A malformed schema fails to compile with a <code>SchemaError</code> that points at the keyword. A reference cycle fails validation, and the program keeps running.</p>
+  <section id="references" class="row">
+    <div class="rail">
+      <h2>$ref</h2>
+      <p>one schema can refer to another. the registry holds the documents in memory.</p>
+      <a href="/docs/registry/">registry ↗</a>
+    </div>
+    <References />
   </section>
 </template>
