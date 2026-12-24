@@ -2,26 +2,39 @@ export interface Input {
   readonly schema: string;
   readonly value: string;
   readonly formats: boolean;
+  /** A JSON object of the schemas that `$ref` can reach, by URI. */
+  readonly documents?: string;
+}
+
+export interface BasicError {
+  readonly instanceLocation: string;
+  readonly keywordLocation: string;
+  readonly absoluteKeywordLocation?: string;
+  readonly error: string;
 }
 
 export type Report =
-  | { readonly result: { readonly valid: boolean; readonly errors?: readonly { readonly instanceLocation: string; readonly keywordLocation: string; readonly error: string }[] } }
+  | { readonly result: { readonly valid: boolean; readonly errors?: readonly BasicError[] } }
   | { readonly schemaError: { readonly path: string; readonly message: string } }
-  | { readonly syntax: { readonly input: "schema" | "value"; readonly at: number; readonly expected: string } };
+  | { readonly syntax: { readonly input: "schema" | "value" | "documents"; readonly at: number; readonly expected: string } };
 
 interface Exports {
   readonly memory: WebAssembly.Memory;
   readonly blood_alloc: (size: number, align: number) => number;
   readonly blood_free: (pointer: number, size: number) => void;
-  readonly playground_validate: (schema: number, schemaLength: number, value: number, valueLength: number, formats: number, out: number, outLength: number) => number;
+  readonly playground_validate: (schema: number, schemaLength: number, value: number, valueLength: number, documents: number, documentsLength: number, formats: number, each: number, out: number, outLength: number) => number;
 }
 
-export type Validate = (input: Input) => Report;
+export interface Validator {
+  readonly validate: (input: Input) => Report;
+  /** `value` is a JSON list. Gives one verdict for each item, or none when the schema does not compile. */
+  readonly validateEach: (input: Input) => readonly boolean[];
+}
 
-export const createValidator = (module: WebAssembly.Module): Validate => {
+export const createValidator = (module: WebAssembly.Module): Validator => {
   let exports: Exports | undefined;
 
-  const run = (wasm: Exports, input: Input, room: number): Report => {
+  const run = <Result>(wasm: Exports, input: Input, each: boolean, room: number): Result => {
     const allocate = (bytes: Uint8Array | number): [number, number] => {
       const size = typeof bytes === "number" ? bytes : bytes.length;
       const pointer = wasm.blood_alloc(Math.max(size, 1), 16) >>> 0;
@@ -32,22 +45,28 @@ export const createValidator = (module: WebAssembly.Module): Validate => {
     const encoder = new TextEncoder();
     const schema = allocate(encoder.encode(input.schema));
     const value = allocate(encoder.encode(input.value));
+    const documents = allocate(encoder.encode(input.documents ?? "{}"));
     const out = allocate(room);
-    const length = wasm.playground_validate(...schema, ...value, input.formats ? 1 : 0, ...out) >>> 0;
+    const length = wasm.playground_validate(...schema, ...value, ...documents, input.formats ? 1 : 0, each ? 1 : 0, ...out) >>> 0;
     const text = new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, out[0], Math.min(length, room)));
-    for (const [pointer, size] of [schema, value, out]) wasm.blood_free(pointer, Math.max(size, 1));
-    return length > room ? run(wasm, input, length) : (JSON.parse(text) as Report);
+    for (const [pointer, size] of [schema, value, documents, out]) wasm.blood_free(pointer, Math.max(size, 1));
+    return length > room ? run(wasm, input, each, length) : (JSON.parse(text) as Result);
   };
 
-  return (input) => {
+  const call = <Result>(input: Input, each: boolean): Result => {
     exports ??= new WebAssembly.Instance(module).exports as unknown as Exports;
     try {
-      return run(exports, input, 65536);
+      return run(exports, input, each, 65536);
     } catch (error) {
       // A trap leaves the memory of the instance in an unknown state.
       exports = undefined;
       throw error;
     }
+  };
+
+  return {
+    validate: (input) => call<Report>(input, false),
+    validateEach: (input) => call<{ readonly verdicts?: readonly boolean[] }>(input, true).verdicts ?? [],
   };
 };
 

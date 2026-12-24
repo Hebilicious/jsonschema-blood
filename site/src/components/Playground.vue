@@ -1,8 +1,8 @@
 <script setup lang="ts" vapor>
 import { computed, onMounted, ref, watch } from "vue";
 import JsonEditor from "./JsonEditor.vue";
-import wasmUrl from "../../playground/playground.wasm?url";
-import { createValidator, fromHash, lineAndColumn, toHash, type Input, type Report, type Validate } from "../playground.ts";
+import { fromHash, lineAndColumn, toHash, type Input, type Report, type Validator } from "../playground.ts";
+import { loadValidator } from "../validator.ts";
 import { data as examples } from "../playground.data.ts";
 
 const first = examples[0]!;
@@ -13,25 +13,17 @@ const state = ref<Report | { readonly loading: true } | { readonly failure: stri
 const copied = ref(false);
 const input = computed<Input>(() => ({ schema: schema.value, value: value.value, formats: formats.value }));
 
-let loading: Promise<Validate> | undefined;
-let validate: Validate | undefined;
-const load = () =>
-  (loading ??= WebAssembly.compileStreaming(fetch(wasmUrl)).then(
-    (module) => (validate = createValidator(module)),
-    (error: unknown) => {
-      loading = undefined;
-      throw error;
-    },
-  ));
+let validator: Validator | undefined;
+const load = async () => (validator ??= await loadValidator());
 
 async function check() {
   const asked = input.value;
   try {
-    if (!validate) {
+    if (!validator) {
       state.value = { loading: true };
       await load();
     }
-    if (asked === input.value && validate) state.value = validate(asked);
+    if (asked === input.value && validator) state.value = validator.validate(asked);
   } catch (error) {
     if (asked === input.value) state.value = { failure: `The validator did not run: ${error instanceof Error ? error.message : String(error)}` };
   }

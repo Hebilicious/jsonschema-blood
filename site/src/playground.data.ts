@@ -74,7 +74,7 @@ export default defineLoader({
   watch: ["./playground.ts", "../playground/playground.wasm"],
   load: async () => {
     const wasm = await readFile(new URL("../playground/playground.wasm", import.meta.url));
-    const validate = createValidator(await WebAssembly.compile(wasm));
+    const { validate } = createValidator(await WebAssembly.compile(wasm));
     return examples.map((example) => ({ ...example, report: validate(example) }));
   },
 });
