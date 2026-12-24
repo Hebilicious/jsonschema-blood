@@ -26,7 +26,7 @@ defineOptions({
     </div>
     <Stamp />
   </section>
-  <section id="playground" class="try">
+  <section id="playground" class="row">
     <h2>Try it</h2>
     <p>This is the package itself, compiled from Blood to WebAssembly. It runs in your browser, and what you type stays there.</p>
     <Playground />

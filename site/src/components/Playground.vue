@@ -57,21 +57,50 @@ onMounted(() => {
 
 <template>
   <div class="playground">
-    <div class="examples">
-      <button v-for="example in examples" :key="example.name" type="button" :aria-pressed="example.schema === schema && example.value === value" @click="show(example)">{{ example.name }}</button>
+    <div class="tools">
+      <div class="examples">
+        <button v-for="example in examples" :key="example.name" type="button" :aria-pressed="example.schema === schema && example.value === value" @click="show(example)">{{ example.name }}</button>
+      </div>
+      <label><input v-model="formats" type="checkbox"> Check formats</label>
+      <button type="button" @click="share">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 9l5-5a4.25 4.25 0 0 1 6 6l-5 5M15 15l-5 5a4.25 4.25 0 0 1-6-6l5-5M8 16l8-8"/>
+        </svg>
+        {{ copied ? "Link copied" : "Copy link" }}
+      </button>
     </div>
-    <label>Schema<textarea v-model="schema" spellcheck="false" autocapitalize="off" autocomplete="off" @focus="load().catch(() => {})"></textarea></label>
-    <label>Value<textarea v-model="value" spellcheck="false" autocapitalize="off" autocomplete="off" @focus="load().catch(() => {})"></textarea></label>
-    <label><input v-model="formats" type="checkbox"> Check formats</label>
-    <button type="button" @click="share">{{ copied ? "Link copied" : "Copy link" }}</button>
+    <div class="editors">
+      <label>
+        <span>Schema</span>
+        <textarea v-model="schema" spellcheck="false" autocapitalize="off" autocomplete="off"
+          :aria-invalid="!failure && ('schemaError' in report || ('syntax' in report && report.syntax.input === 'schema'))"
+          @focus="load().catch(() => {})"></textarea>
+      </label>
+      <label>
+        <span>Value</span>
+        <textarea v-model="value" spellcheck="false" autocapitalize="off" autocomplete="off"
+          :aria-invalid="!failure && 'syntax' in report && report.syntax.input === 'value'"
+          @focus="load().catch(() => {})"></textarea>
+      </label>
+    </div>
     <div class="report" role="status">
       <p v-if="failure">{{ failure }}</p>
-      <p v-else-if="'syntax' in report">The {{ report.syntax.input }} is not valid JSON at {{ lineAndColumn(report.syntax.input === "schema" ? schema : value, report.syntax.at) }}: expected {{ report.syntax.expected }}</p>
-      <p v-else-if="'schemaError' in report">The schema does not compile. <code>{{ report.schemaError.path || "(root)" }}</code> {{ report.schemaError.message }}</p>
+      <p v-else-if="'syntax' in report"><strong>The {{ report.syntax.input }} is not valid JSON</strong> at {{ lineAndColumn(report.syntax.input === "schema" ? schema : value, report.syntax.at) }}: expected {{ report.syntax.expected }}</p>
+      <p v-else-if="'schemaError' in report"><strong>The schema does not compile.</strong> <code>{{ report.schemaError.path || "(root)" }}</code> {{ report.schemaError.message }}</p>
       <template v-else>
-        <p>{{ report.result.valid ? "Valid" : "Not valid" }}</p>
+        <p class="verdict" :class="{ valid: report.result.valid }">
+          <svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+            <path d="M14 3h-2q-5 0-5 5v5l-3 3 3 3v5q0 5 5 5h2M34 3h2q5 0 5 5v5l3 3-3 3v5q0 5-5 5h-2"/>
+            <path v-if="report.result.valid" d="m15 15 6 6 12-12"/>
+            <path v-else d="m17 9 14 14m0-14L17 23"/>
+          </svg>{{ report.result.valid ? "Valid" : "Not valid" }}
+        </p>
         <ul v-if="report.result.errors">
-          <li v-for="error in report.result.errors" :key="error.instanceLocation + error.keywordLocation"><code>{{ error.instanceLocation || "(root)" }}</code> {{ error.error }} <code>{{ error.keywordLocation }}</code></li>
+          <li v-for="(error, index) in report.result.errors" :key="index">
+            <code>{{ error.instanceLocation || "(root)" }}</code>
+            <span>{{ error.error }}</span>
+            <code>{{ error.keywordLocation }}</code>
+          </li>
         </ul>
       </template>
     </div>
