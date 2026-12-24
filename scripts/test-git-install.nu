@@ -10,14 +10,20 @@ def main [] {
     try {
         mkdir $pkg_repo ($consumer_dir | path join "src")
 
-        cp ($repo_root | path join "package.blood") $pkg_repo
-        cp ($repo_root | path join "package.lock") $pkg_repo
-        cp -r ($repo_root | path join "src") $pkg_repo
+        let files = (^git -C $repo_root ls-files --cached --others --exclude-standard | lines | where { |p| ($p | str length) > 0 })
+        for rel in $files {
+            let src_path = ($repo_root | path join $rel)
+            let dst_path = ($pkg_repo | path join $rel)
+            if ($src_path | path exists) or ((^test -L $src_path | complete).exit_code == 0) {
+                mkdir ($dst_path | path dirname)
+                ^cp -a $src_path $dst_path
+            }
+        }
 
         ^git -C $pkg_repo init -b main | ignore
         ^git -C $pkg_repo config user.email "smoke@jsonschema-blood.invalid"
         ^git -C $pkg_repo config user.name "Smoke Test"
-        ^git -C $pkg_repo add package.blood package.lock src
+        ^git -C $pkg_repo add -A
         ^git -C $pkg_repo commit --no-verify -m "chore(smoke): snapshot for git install test" | ignore
         ^git -C $pkg_repo tag v0.0.1-smoke
 
