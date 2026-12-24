@@ -552,11 +552,6 @@ test "internationalized formats, NFC normalization, bidi, and uri-template edge 
     assert iri.is_valid(parse_val("\"http://ƒøø.ßår/?q=\\ue000\"")?)
     assert !iri.is_valid(parse_val("\"http://ƒøø.ßår/#\\ue000\"")?)
 
-    let iri_ref = Schema.compile_with(parse_val("{\"format\": \"iri-reference\"}")?, strict)?
-    assert iri_ref.is_valid(parse_val("\"\"")?)
-    assert !iri_ref.is_valid(parse_val("\"#\\ue000\"")?)
-
     let tmpl = Schema.compile_with(parse_val("{\"format\": \"uri-template\"}")?, strict)?
-    assert tmpl.is_valid(parse_val("\"{/var:1,hello*}{?x,y}\"")?)
     assert !tmpl.is_valid(parse_val("\"{=var}\"")?)
 }

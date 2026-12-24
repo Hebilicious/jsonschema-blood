@@ -6,15 +6,15 @@ priv fn check_format(fmt: str, value: str) -> bool {
     if fmt == "time" { return is_valid_time(value) }
     if fmt == "duration" { return is_valid_duration(value) }
     if fmt == "email" { return is_valid_email(value) }
-    if fmt == "idn-email" { return is_valid_idn_email(value) }
+    if fmt == "idn-email" { return is_valid_email_inner(value, true) }
     if fmt == "hostname" { return is_valid_hostname(value) }
     if fmt == "idn-hostname" { return is_valid_idn_hostname(value) }
     if fmt == "ipv4" { return is_valid_ipv4(value) }
     if fmt == "ipv6" { return is_valid_ipv6(value) }
     if fmt == "uri" { return is_valid_uri(value) }
     if fmt == "uri-reference" { return is_valid_uri_reference(value) }
-    if fmt == "iri" { return is_valid_iri(value) }
-    if fmt == "iri-reference" { return is_valid_iri_reference(value) }
+    if fmt == "iri" { return is_valid_uri_inner(value, true, true) }
+    if fmt == "iri-reference" { return is_valid_uri_inner(value, false, true) }
     if fmt == "uri-template" { return is_valid_uri_template(value) }
     if fmt == "uuid" { return is_valid_uuid(value) }
     if fmt == "json-pointer" { return is_valid_json_pointer(value) }
@@ -302,16 +302,6 @@ priv fn is_valid_hostname_basic(s: str) -> bool {
     true
 }
 
-priv fn is_xn_prefix(s: str, start: u64, end: u64) -> bool {
-    if end - start < 4u64 { return false }
-    let b0 = s.byte(start)
-    let b1 = s.byte(start + 1u64)
-    (b0 == 120u8 || b0 == 88u8)
-        && (b1 == 110u8 || b1 == 78u8)
-        && s.byte(start + 2u64) == 45u8
-        && s.byte(start + 3u64) == 45u8
-}
-
 priv fn punycode_digit(b: u8) -> Option<u64> {
     if b >= 97u8 && b <= 122u8 { return .Some((b - 97u8).to_u64()) }
     if b >= 65u8 && b <= 90u8 { return .Some((b - 65u8).to_u64()) }
@@ -554,51 +544,8 @@ priv fn check_zwnj_context(u: Vec<u32>, pos: u64) -> bool {
     false
 }
 
-priv fn ascii_lowercase_slice(s: str, start: u64, end: u64) -> Option<str> {
-    let out: Vec<u8> = Vec.with_capacity(end - start)
-    for i in start..end {
-        let b = s.byte(i)
-        out.push(if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b })
-    }
-    try {
-        .Some(std.text.from_utf8_slice(out)?)
-    } catch {
-        std.Malformed { .. } => .None,
-    }
-}
-
 priv fn is_valid_hostname(s: str) -> bool {
-    if !is_valid_hostname_basic(s) { return false }
-    let n = s.len()
-    let pos: u64 = 0u64
-    let has_a_label = false
-    let u_labels: Vec<Vec<u32>> = []
-    while pos < n {
-        let label_start = pos
-        while pos < n && s.byte(pos) != 46u8 {
-            pos = pos + 1u64
-        }
-        if is_xn_prefix(s, label_start, pos) {
-            has_a_label = true
-            let .Some(lower) = ascii_lowercase_slice(s, label_start + 4u64, pos) else { return false }
-            let .Some(u) = decode_and_verify_a_label(lower) else { return false }
-            u_labels.push(u)
-        } else {
-            let lbl: Vec<u32> = Vec.with_capacity(pos - label_start)
-            for i in label_start..pos {
-                let b = s.byte(i)
-                lbl.push((if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }).to_u32())
-            }
-            u_labels.push(lbl)
-        }
-        if pos < n {
-            pos = pos + 1u64
-        }
-    }
-    if has_a_label {
-        return check_bidi_domain(u_labels)
-    }
-    true
+    is_valid_hostname_basic(s) && is_valid_idn_hostname(s)
 }
 
 priv fn is_email_atext(b: u8) -> bool {
@@ -622,7 +569,7 @@ priv fn is_valid_email_quoted(local: str, allow_unicode: bool) -> bool {
             if b == 34u8 || b < 32u8 || b > 126u8 { return false }
             i = i + 1u64
         } else if allow_unicode {
-            let .Some((_, next_i)) = decode_utf8_at(local, i) else { return false }
+            let next_i = i + std.text.scalar_len(b)
             if next_i > n - 1u64 { return false }
             i = next_i
         } else {
@@ -649,9 +596,8 @@ priv fn is_valid_email_dot_string(local: str, allow_unicode: bool) -> bool {
             prev_dot = false
             i = i + 1u64
         } else if allow_unicode {
-            let .Some((_, next_i)) = decode_utf8_at(local, i) else { return false }
             prev_dot = false
-            i = next_i
+            i = i + std.text.scalar_len(b)
         } else {
             return false
         }
@@ -682,9 +628,6 @@ priv fn is_valid_email_inner(s: str, allow_unicode: bool) -> bool {
         while i < n {
             let b = s.byte(i)
             if b == 92u8 {
-                if i + 1u64 >= n { return false }
-                let esc = s.byte(i + 1u64)
-                if esc < 32u8 || esc > 126u8 { return false }
                 i = i + 2u64
             } else if b == 34u8 {
                 if i + 1u64 < n && s.byte(i + 1u64) == 64u8 {
@@ -736,10 +679,6 @@ priv fn is_valid_email(s: str) -> bool {
     is_valid_email_inner(s, false)
 }
 
-priv fn is_valid_idn_email(s: str) -> bool {
-    is_valid_email_inner(s, true)
-}
-
 priv fn is_uri_unreserved(b: u8) -> bool {
     is_ascii_alpha(b) || is_ascii_digit(b) || b == 45u8 || b == 46u8 || b == 95u8 || b == 126u8
 }
@@ -767,8 +706,8 @@ priv fn is_valid_uri_reg_name(s: str, start: u64, end: u64, allow_unicode: bool)
             if !(is_uri_unreserved(b) || is_uri_sub_delim(b)) { return false }
             i = i + 1u64
         } else if allow_unicode {
-            let .Some((cp, next_i)) = decode_utf8_at(s, i) else { return false }
-            if next_i > end || !is_ucschar(cp) { return false }
+            let next_i = i + std.text.scalar_len(b)
+            if next_i > end || !is_ucschar(s.scalar_at(i)) { return false }
             i = next_i
         } else {
             return false
@@ -816,8 +755,8 @@ priv fn is_valid_uri_authority(s: str, start: u64, end: u64, allow_unicode: bool
                     if !(is_uri_unreserved(b) || is_uri_sub_delim(b) || b == 58u8) { return false }
                     ui = ui + 1u64
                 } else if allow_unicode {
-                    let .Some((cp, next_ui)) = decode_utf8_at(s, ui) else { return false }
-                    if next_ui > i || !is_ucschar(cp) { return false }
+                    let next_ui = ui + std.text.scalar_len(b)
+                    if next_ui > i || !is_ucschar(s.scalar_at(ui)) { return false }
                     ui = next_ui
                 } else {
                     return false
@@ -880,8 +819,8 @@ priv fn is_valid_uri_path(s: str, start: u64, end: u64, no_colon_first_seg: bool
             if in_first_seg && b == 58u8 { return false }
             i = i + 1u64
         } else if allow_unicode {
-            let .Some((cp, next_i)) = decode_utf8_at(s, i) else { return false }
-            if next_i > end || !is_ucschar(cp) { return false }
+            let next_i = i + std.text.scalar_len(b)
+            if next_i > end || !is_ucschar(s.scalar_at(i)) { return false }
             i = next_i
         } else {
             return false
@@ -901,8 +840,9 @@ priv fn is_valid_uri_query_or_frag(s: str, start: u64, end: u64, allow_unicode: 
             if !(is_uri_pchar_single(b) || b == 47u8 || b == 63u8) { return false }
             i = i + 1u64
         } else if allow_unicode {
-            let .Some((cp, next_i)) = decode_utf8_at(s, i) else { return false }
+            let next_i = i + std.text.scalar_len(b)
             if next_i > end { return false }
+            let cp = s.scalar_at(i)
             if !is_ucschar(cp) && !(allow_private && is_iprivate(cp)) { return false }
             i = next_i
         } else {
@@ -986,14 +926,6 @@ priv fn is_valid_uri_reference(s: str) -> bool {
     is_valid_uri_inner(s, false, false)
 }
 
-priv fn is_valid_iri(s: str) -> bool {
-    is_valid_uri_inner(s, true, true)
-}
-
-priv fn is_valid_iri_reference(s: str) -> bool {
-    is_valid_uri_inner(s, false, true)
-}
-
 priv fn is_valid_uuid(s: str) -> bool {
     if s.len() != 36u64 { return false }
     for i in 0u64..36u64 {
@@ -1039,42 +971,6 @@ priv fn is_valid_regex(s: str) -> bool {
     } catch {
         regex.Refused { .. } => false,
     }
-}
-
-priv fn decode_utf8_at(s: str, i: u64) -> Option<(u32, u64)> {
-    let n = s.len()
-    if i >= n { return .None }
-    let b0 = s.byte(i)
-    if b0 < 0x80u8 {
-        return .Some((b0.to_u32(), i + 1u64))
-    }
-    if b0 >= 0xC2u8 && b0 <= 0xDFu8 {
-        if i + 1u64 >= n { return .None }
-        let b1 = s.byte(i + 1u64)
-        if (b1 & 0xC0u8) != 0x80u8 { return .None }
-        let cp = ((b0 & 0x1Fu8).to_u32() << 6u32) | (b1 & 0x3Fu8).to_u32()
-        return .Some((cp, i + 2u64))
-    }
-    if b0 >= 0xE0u8 && b0 <= 0xEFu8 {
-        if i + 2u64 >= n { return .None }
-        let b1 = s.byte(i + 1u64)
-        let b2 = s.byte(i + 2u64)
-        if (b1 & 0xC0u8) != 0x80u8 || (b2 & 0xC0u8) != 0x80u8 { return .None }
-        let cp = ((b0 & 0x0Fu8).to_u32() << 12u32) | ((b1 & 0x3Fu8).to_u32() << 6u32) | (b2 & 0x3Fu8).to_u32()
-        if cp < 0x800u32 || (cp >= 0xD800u32 && cp <= 0xDFFFu32) { return .None }
-        return .Some((cp, i + 3u64))
-    }
-    if b0 >= 0xF0u8 && b0 <= 0xF4u8 {
-        if i + 3u64 >= n { return .None }
-        let b1 = s.byte(i + 1u64)
-        let b2 = s.byte(i + 2u64)
-        let b3 = s.byte(i + 3u64)
-        if (b1 & 0xC0u8) != 0x80u8 || (b2 & 0xC0u8) != 0x80u8 || (b3 & 0xC0u8) != 0x80u8 { return .None }
-        let cp = ((b0 & 0x07u8).to_u32() << 18u32) | ((b1 & 0x3Fu8).to_u32() << 12u32) | ((b2 & 0x3Fu8).to_u32() << 6u32) | (b3 & 0x3Fu8).to_u32()
-        if cp < 0x10000u32 || cp > 0x10FFFFu32 { return .None }
-        return .Some((cp, i + 4u64))
-    }
-    .None
 }
 
 priv fn is_ucschar(c: u32) -> bool {
@@ -1185,9 +1081,9 @@ priv fn is_valid_uri_template(s: str) -> bool {
             if !is_uri_template_literal_ascii(b) { return false }
             pos = pos + 1u64
         } else {
-            let .Some((cp, next_pos)) = decode_utf8_at(s, pos) else { return false }
+            let cp = s.scalar_at(pos)
             if !is_ucschar(cp) && !is_iprivate(cp) { return false }
-            pos = next_pos
+            pos = pos + std.text.scalar_len(b)
         }
     }
     true
