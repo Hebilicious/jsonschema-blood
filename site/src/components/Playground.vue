@@ -8,25 +8,31 @@ const first = examples[0]!;
 const schema = ref(first.schema);
 const value = ref(first.value);
 const formats = ref(first.formats);
-const report = ref<Report>(first.report);
-const failure = ref("");
+const state = ref<Report | { readonly loading: true } | { readonly failure: string }>(first.report);
 const copied = ref(false);
 const input = computed<Input>(() => ({ schema: schema.value, value: value.value, formats: formats.value }));
 
-let validator: Promise<Validate> | undefined;
+let loading: Promise<Validate> | undefined;
+let validate: Validate | undefined;
 const load = () =>
-  (validator ??= WebAssembly.compileStreaming(fetch(wasmUrl)).then(createValidator).catch((error: unknown) => {
-    validator = undefined;
-    throw error;
-  }));
+  (loading ??= WebAssembly.compileStreaming(fetch(wasmUrl)).then(
+    (module) => (validate = createValidator(module)),
+    (error: unknown) => {
+      loading = undefined;
+      throw error;
+    },
+  ));
 
 async function check() {
+  const asked = input.value;
   try {
-    const validate = await load();
-    report.value = validate(input.value);
-    failure.value = "";
+    if (!validate) {
+      state.value = { loading: true };
+      await load();
+    }
+    if (asked === input.value && validate) state.value = validate(asked);
   } catch (error) {
-    failure.value = `The validator did not run: ${error instanceof Error ? error.message : String(error)}`;
+    if (asked === input.value) state.value = { failure: `The validator did not run: ${error instanceof Error ? error.message : String(error)}` };
   }
 }
 
@@ -37,9 +43,10 @@ function show(next: Input) {
 }
 
 async function share() {
-  history.replaceState(history.state, "", toHash(input.value));
-  await navigator.clipboard.writeText(location.href);
-  copied.value = true;
+  const shared = input.value;
+  history.replaceState(history.state, "", toHash(shared));
+  const written = await navigator.clipboard.writeText(location.href).then(() => true, () => false);
+  copied.value = written && shared === input.value;
 }
 
 watch(input, () => {
@@ -59,7 +66,7 @@ onMounted(() => {
   <div class="playground">
     <div class="tools">
       <div class="examples">
-        <button v-for="example in examples" :key="example.name" type="button" :aria-pressed="example.schema === schema && example.value === value" @click="show(example)">{{ example.name }}</button>
+        <button v-for="example in examples" :key="example.name" type="button" :aria-pressed="example.schema === schema && example.value === value && example.formats === formats" @click="show(example)">{{ example.name }}</button>
       </div>
       <label><input v-model="formats" type="checkbox"> Check formats</label>
       <button type="button" @click="share">
@@ -73,30 +80,31 @@ onMounted(() => {
       <label>
         <span>Schema</span>
         <textarea v-model="schema" spellcheck="false" autocapitalize="off" autocomplete="off"
-          :aria-invalid="!failure && ('schemaError' in report || ('syntax' in report && report.syntax.input === 'schema'))"
+          :aria-invalid="'schemaError' in state || ('syntax' in state && state.syntax.input === 'schema')"
           @focus="load().catch(() => {})"></textarea>
       </label>
       <label>
         <span>Value</span>
         <textarea v-model="value" spellcheck="false" autocapitalize="off" autocomplete="off"
-          :aria-invalid="!failure && 'syntax' in report && report.syntax.input === 'value'"
+          :aria-invalid="'syntax' in state && state.syntax.input === 'value'"
           @focus="load().catch(() => {})"></textarea>
       </label>
     </div>
     <div class="report" role="status">
-      <p v-if="failure">{{ failure }}</p>
-      <p v-else-if="'syntax' in report"><strong>The {{ report.syntax.input }} is not valid JSON</strong> at {{ lineAndColumn(report.syntax.input === "schema" ? schema : value, report.syntax.at) }}: expected {{ report.syntax.expected }}</p>
-      <p v-else-if="'schemaError' in report"><strong>The schema does not compile.</strong> <code>{{ report.schemaError.path || "(root)" }}</code> {{ report.schemaError.message }}</p>
+      <p v-if="'loading' in state" class="loading">Loading the validator</p>
+      <p v-else-if="'failure' in state">{{ state.failure }}</p>
+      <p v-else-if="'syntax' in state"><strong>The {{ state.syntax.input }} is not valid JSON</strong> at {{ lineAndColumn(state.syntax.input === "schema" ? schema : value, state.syntax.at) }}: expected {{ state.syntax.expected }}</p>
+      <p v-else-if="'schemaError' in state"><strong>The schema does not compile.</strong> <code>{{ state.schemaError.path || "(root)" }}</code> {{ state.schemaError.message }}</p>
       <template v-else>
-        <p class="verdict" :class="{ valid: report.result.valid }">
+        <p class="verdict" :class="{ valid: state.result.valid }">
           <svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
             <path d="M14 3h-2q-5 0-5 5v5l-3 3 3 3v5q0 5 5 5h2M34 3h2q5 0 5 5v5l3 3-3 3v5q0 5-5 5h-2"/>
-            <path v-if="report.result.valid" d="m15 15 6 6 12-12"/>
+            <path v-if="state.result.valid" d="m15 15 6 6 12-12"/>
             <path v-else d="m17 9 14 14m0-14L17 23"/>
-          </svg>{{ report.result.valid ? "Valid" : "Not valid" }}
+          </svg>{{ state.result.valid ? "Valid" : "Not valid" }}
         </p>
-        <ul v-if="report.result.errors">
-          <li v-for="(error, index) in report.result.errors" :key="index">
+        <ul v-if="state.result.errors">
+          <li v-for="(error, index) in state.result.errors" :key="index">
             <code>{{ error.instanceLocation || "(root)" }}</code>
             <span>{{ error.error }}</span>
             <code>{{ error.keywordLocation }}</code>

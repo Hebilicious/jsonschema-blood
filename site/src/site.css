@@ -293,6 +293,7 @@ dd { color: var(--ash); font-size: .925rem; }
   max-height: 100%;
   overflow: auto;
 }
+.playground .report .loading { border-color: var(--ash); }
 .playground .report strong { display: block; color: var(--accent); }
 .playground .report ul {
   max-height: 100%;
