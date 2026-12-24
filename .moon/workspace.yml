@@ -1,6 +1,7 @@
 projects:
   sources:
     jsonschema: "."
+    site: "site"
 
 defaultProject: "jsonschema"
 telemetry: false
@@ -12,5 +13,6 @@ vcs:
 hasher:
   ignorePatterns:
     - "**/.blood/**"
+    - "**/node_modules/**"
     - "**/.tmp/**"
     - "**/.worktrees/**"

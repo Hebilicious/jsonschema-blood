@@ -1,9 +1,10 @@
 import { defineLoader } from "vaporpress/data";
 import { highlight } from "./highlight.ts";
+import { version } from "./version.ts";
 
 const install = `Dep { name: "jsonschema", source: .Git {
     url: "https://github.com/Hebilicious/jsonschema-blood.git",
-    tag: "v0.1.1",
+    tag: "v${version}",
 } }`;
 
 const example = `let raw = std.json.Value.parse(r##"{
@@ -27,7 +28,7 @@ const output = `/price (multipleOf): number is not a multiple of divisor
 /sku (pattern): string does not match pattern ^[A-Z]{3}-[0-9]+$`;
 
 export default defineLoader({
-  watch: ["./highlight.ts"],
+  watch: ["./highlight.ts", "../../package.blood"],
   load: () => ({
     install: { code: install, html: highlight(install, "blood") },
     example: { code: example, html: highlight(example, "blood") },

@@ -1,6 +1,20 @@
-# jsonschema-blood
+<p align="center">
+  <img src=".github/assets/header.svg" alt="jsonschema: JSON Schema Draft 2020-12 for Blood" width="100%">
+</p>
 
-Pure-Blood JSON Schema Draft 2020-12 validator (Blood package `jsonschema`, single dependency `regex`).
+<h1 align="center">jsonschema-blood</h1>
+
+<p align="center">
+  <a href="https://github.com/Hebilicious/jsonschema-blood/actions/workflows/ci.yml"><img src="https://github.com/Hebilicious/jsonschema-blood/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/Hebilicious/jsonschema-blood/releases/latest"><img src="https://img.shields.io/github/v/release/Hebilicious/jsonschema-blood?label=release&labelColor=090909&color=dc1f3a" alt="Latest release"></a>
+  <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FHebilicious%2Fjsonschema-blood%2Fmain%2F.prototools&query=%24.blood&label=Blood&labelColor=090909&color=dc1f3a" alt="Blood version"></a>
+  <a href="https://jsonschema-blood.hebilicious.workers.dev/docs/compliance/"><img src="https://img.shields.io/badge/Draft_2020--12-1%2C300%2F1%2C300-dc1f3a?labelColor=090909" alt="Required Draft 2020-12 tests: 1,300 of 1,300 pass"></a>
+  <a href="https://jsonschema-blood.hebilicious.workers.dev/docs/formats/"><img src="https://img.shields.io/badge/formats-661%2F661-dc1f3a?labelColor=090909" alt="Format tests: 661 of 661 pass"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Hebilicious/jsonschema-blood?labelColor=090909&color=dc1f3a" alt="MIT license"></a>
+  <a href="https://jsonschema-blood.hebilicious.workers.dev"><img src="https://img.shields.io/badge/docs-live-dc1f3a?labelColor=090909" alt="Documentation"></a>
+</p>
+
+A JSON Schema Draft 2020-12 validator written in Blood. The package is called `jsonschema`, and its only dependency is `regex`. The documentation is at [jsonschema-blood.hebilicious.workers.dev](https://jsonschema-blood.hebilicious.workers.dev).
 
 ## Install
 
@@ -88,7 +102,7 @@ assert !res.valid
 - `CompileOptions { pub registry: Option<Registry> = .None, pub format_assertion: bool = false }`
 - `ValidationResult { pub valid: bool, pub errors: Vec<ValidationError> }`
 - `ValidationResult.to_basic_json(r: ValidationResult) -> std.json.Value`
-- `ValidationError { pub instance_path: str, pub schema_path: str, pub keyword: str, pub message: str }` (`ValidationError.format`, `impl std.Show`)
+- `ValidationError { pub instance_path: str, pub schema_path: str, pub absolute_keyword_location: Option<str> = .None, pub keyword: str, pub message: str }` (`ValidationError.format`, `impl std.Show`)
 - `SchemaError { pub path: str, pub message: str }` (`SchemaError.format`, `impl std.Show`)
 - `json_equal(a: std.json.Value, b: std.json.Value) -> bool`
 - `is_json_integer(v: std.json.Value) -> bool`
@@ -99,7 +113,7 @@ Tested against the vendored official [JSON Schema Test Suite](https://github.com
 
 - **Required Draft 2020-12 suite:** **1,300 / 1,300 passed (100%)** across all 46 files (385 groups, 0 skipped), including remote `$ref` resolution via `Registry`, built-in Draft 2020-12 meta-schemas, `$vocabulary`, `$dynamicRef`/`$dynamicAnchor`, `unevaluatedProperties`/`unevaluatedItems`, exact arbitrary-precision decimal arithmetic (`multipleOf`, numeric bounds), and Unicode regex property escapes.
 - **Optional `format` assertion suite (`format_assertion: true`):** **661 / 661 passed (100%)** across all 14 supported formats (0 skipped):
-  `date-time`, `date`, `time`, `duration`, `email`, `hostname` (including RFC 5891/5892 IDNA2008 A-label Punycode validation), `ipv4`, `ipv6`, `uri`, `uri-reference`, `uuid`, `json-pointer`, `relative-json-pointer`, and `regex`.
+  `date-time`, `date`, `time`, `duration`, `email`, `hostname` (including RFC 5891/5892 IDNA2008 A-label Punycode validation), `ipv4`, `ipv6`, `uri`, `uri-reference`, `uuid`, `json-pointer`, `relative-json-pointer`, and `regex`. The other five Draft 2020-12 formats (`idn-email`, `idn-hostname`, `iri`, `iri-reference`, `uri-template`) are not implemented and accept every string.
 
 ## Development
 
