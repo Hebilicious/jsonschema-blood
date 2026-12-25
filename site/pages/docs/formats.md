@@ -29,8 +29,8 @@ assert !strict.is_valid(value)
 | Identifiers | `uri`, `uri-reference`, `iri`, `iri-reference`, `uri-template`, `uuid` |
 | Pointers and patterns | `json-pointer`, `relative-json-pointer`, `regex` |
 
-In `time` and `date-time`, a leap second is valid only at 23:59:60 UTC. `hostname` and `idn-hostname` check IDNA 2008 rules, canonical Punycode round-tripping, and RFC 5893 Bidi rules; `idn-hostname` applies UTS #46 mapping and Unicode 16.0 NFC normalization.
+In `time` and `date-time`, a leap second is valid only at 23:59:60 UTC. `hostname` and `idn-hostname` check IDNA 2008 rules, canonical Punycode round-tripping, and RFC 5893 Bidi rules; `idn-hostname` applies UTS #46 mapping and Unicode 16.0 NFC normalization. `regex` validates ECMA-262 Unicode-mode pattern syntax.
 
 ## Unknown formats
 
-All 19 formats defined by Draft 2020-12 are checked when `format_assertion` is `true`. Unknown format names are accepted without error (the Draft 2020-12 `format-assertion` vocabulary specifies rejecting unknown formats, which this package does not currently enforce).
+All 19 formats defined by Draft 2020-12 are checked when `format_assertion` is `true` or when a custom metaschema registered in a `Registry` declares the `format-assertion` vocabulary. With the default metaschema (`format-annotation`), unknown format names pass even when `format_assertion` is `true`. When a schema compiles via `Schema.compile_with` against a registered custom metaschema declaring `https://json-schema.org/draft/2020-12/vocab/format-assertion`, compilation fails with a `SchemaError` at `/format` on unknown format names, as Draft 2020-12 §7.2.3 requires.

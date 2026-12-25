@@ -6,9 +6,10 @@ priv enum CompiledRegex {
 }
 
 priv fn compile_regex(pattern: str) -> CompiledRegex fails { regex.Refused } {
+    let translated = translate_ecma_regex(pattern, false)
     let fast: Option<regex.Matcher> = try {
         .Some(regex.Matcher.compile(
-            pattern,
+            translated,
             regex.CompileOptions { unicode: true, budget: regex.BudgetMode.Runtime },
         )?)
     } catch {
@@ -17,7 +18,7 @@ priv fn compile_regex(pattern: str) -> CompiledRegex fails { regex.Refused } {
     if fast is .Some(m) {
         return CompiledRegex.Fast { matcher: move m }
     }
-    let pcre_pat = rewrite_ecma_dollar_for_pcre(pattern)
+    let pcre_pat = translate_ecma_regex(pattern, true)
     let pm = regex.compile_pcre_with(pcre_pat, regex.PcreOptions { need_captures: false })?
     CompiledRegex.Pcre { matcher: move pm }
 }
@@ -33,48 +34,524 @@ priv fn regex_matches(r: CompiledRegex, hay: str) -> bool {
     }
 }
 
-priv fn rewrite_ecma_dollar_for_pcre(pattern: str) -> str {
+priv fn translate_ecma_regex(pattern: str, pcre_dollar: bool) -> str {
     let out = std.bytes.Bytes.new()
     let in_class = false
-    let i: u64 = 0
-    while i < pattern.len() {
+    let i: u64 = 0u64
+    let n = pattern.len()
+    while i < n {
         let b = pattern.byte(i)
         if b == 92u8 {
+            if i + 1u64 < n {
+                let next = pattern.byte(i + 1u64)
+                if next == 99u8 && i + 2u64 < n && is_ascii_alpha(pattern.byte(i + 2u64)) {
+                    let v = (pattern.byte(i + 2u64) & 31u8).to_u64()
+                    out.push_str("\\x")
+                    out.push_byte(std.enc.hex_digit_upper((v >> 4u64) & 0x0Fu64))
+                    out.push_byte(std.enc.hex_digit_upper(v & 0x0Fu64))
+                    i = i + 3u64
+                    continue
+                }
+                if next == 100u8 {
+                    out.push_str(if in_class { "0-9" } else { "[0-9]" })
+                    i = i + 2u64
+                    continue
+                }
+                if next == 68u8 {
+                    out.push_str(if in_class { "\\x00-\\x2f\\x3a-\\u{10ffff}" } else { "[^0-9]" })
+                    i = i + 2u64
+                    continue
+                }
+                if next == 119u8 {
+                    out.push_str(if in_class { "A-Za-z0-9_" } else { "[A-Za-z0-9_]" })
+                    i = i + 2u64
+                    continue
+                }
+                if next == 87u8 {
+                    out.push_str(if in_class { "\\x00-\\x2f\\x3a-\\x40\\x5b-\\x5e\\x60\\x7b-\\u{10ffff}" } else { "[^A-Za-z0-9_]" })
+                    i = i + 2u64
+                    continue
+                }
+                if next == 115u8 {
+                    out.push_str(if in_class { "\\t\\n\\x0b\\f\\r \\xa0\\u{1680}\\u{2000}-\\u{200a}\\u{2028}\\u{2029}\\u{202f}\\u{205f}\\u{3000}\\u{feff}" } else { "[\\t\\n\\x0b\\f\\r \\xa0\\u{1680}\\u{2000}-\\u{200a}\\u{2028}\\u{2029}\\u{202f}\\u{205f}\\u{3000}\\u{feff}]" })
+                    i = i + 2u64
+                    continue
+                }
+                if next == 83u8 {
+                    out.push_str(if in_class { "\\x00-\\x08\\x0e-\\x1f\\x21-\\x9f\\xa1-\\u{167f}\\u{1681}-\\u{1fff}\\u{200b}-\\u{2027}\\u{202a}-\\u{202e}\\u{2030}-\\u{205e}\\u{2060}-\\u{2fff}\\u{3001}-\\u{fefe}\\u{ff00}-\\u{10ffff}" } else { "[^\\t\\n\\x0b\\f\\r \\xa0\\u{1680}\\u{2000}-\\u{200a}\\u{2028}\\u{2029}\\u{202f}\\u{205f}\\u{3000}\\u{feff}]" })
+                    i = i + 2u64
+                    continue
+                }
+            }
             out.push_byte(b)
-            i = i + 1
-            if i < pattern.len() {
+            i = i + 1u64
+            if i < n {
                 let step = std.text.scalar_len(pattern.byte(i))
-                let end = std.num.min<u64>(i + step, pattern.len())
+                let end = std.num.min<u64>(i + step, n)
                 while i < end {
                     out.push_byte(pattern.byte(i))
-                    i = i + 1
+                    i = i + 1u64
                 }
             }
         } else if b == 91u8 && !in_class {
+            if i + 1u64 < n && pattern.byte(i + 1u64) == 93u8 {
+                out.push_str("[^\\s\\S]")
+                i = i + 2u64
+                continue
+            }
+            if i + 2u64 < n && pattern.byte(i + 1u64) == 94u8 && pattern.byte(i + 2u64) == 93u8 {
+                out.push_str("[\\s\\S]")
+                i = i + 3u64
+                continue
+            }
             in_class = true
             out.push_byte(b)
-            i = i + 1
-            if i < pattern.len() && pattern.byte(i) == 94u8 {
+            i = i + 1u64
+            if i < n && pattern.byte(i) == 94u8 {
                 out.push_byte(94u8)
-                i = i + 1
-            }
-            if i < pattern.len() && pattern.byte(i) == 93u8 {
-                out.push_byte(93u8)
-                i = i + 1
+                i = i + 1u64
             }
         } else if b == 93u8 && in_class {
             in_class = false
             out.push_byte(b)
-            i = i + 1
-        } else if b == 36u8 && !in_class {
+            i = i + 1u64
+        } else if b == 36u8 && !in_class && pcre_dollar {
             out.push_str("\\z")
-            i = i + 1
+            i = i + 1u64
         } else {
             out.push_byte(b)
-            i = i + 1
+            i = i + 1u64
         }
     }
     try { out.to_str()? } catch {
         std.Malformed { .. } => pattern.clone(),
     }
+}
+
+@derive(Copy)
+priv enum EcmaClassAtom {
+    Single { cp: u32 },
+    ClassSet,
+}
+
+priv struct EcmaRegexParser {
+    s: str,
+    pos: u64,
+    n: u64,
+    group_count: u64,
+    group_names: Vec<str>,
+    named_backrefs: Vec<str>,
+    numeric_backrefs: Vec<u64>,
+}
+
+priv fn is_ecma_syntax_char(b: u8) -> bool {
+    b == 94u8
+        || b == 36u8
+        || b == 92u8
+        || b == 46u8
+        || b == 42u8
+        || b == 43u8
+        || b == 63u8
+        || b == 40u8
+        || b == 41u8
+        || b == 91u8
+        || b == 93u8
+        || b == 123u8
+        || b == 125u8
+        || b == 124u8
+        || b == 47u8
+}
+
+priv fn ecma_parse_fixed_hex(mut p: EcmaRegexParser, count: u64) -> Option<u32> {
+    if p.pos + count > p.n { return .None }
+    let acc: u32 = 0u32
+    for _i in 0..count {
+        let .Some(d) = hex_val(p.s.byte(p.pos)) else { return .None }
+        p.pos = p.pos + 1u64
+        acc = (acc << 4u32) | d.to_u32()
+    }
+    .Some(acc)
+}
+
+priv fn ecma_parse_unicode_escape(mut p: EcmaRegexParser) -> Option<u32> {
+    if p.pos >= p.n { return .None }
+    if p.s.byte(p.pos) == 123u8 {
+        p.pos = p.pos + 1u64
+        let start = p.pos
+        let acc: u32 = 0u32
+        while p.pos < p.n && p.s.byte(p.pos) != 125u8 {
+            let .Some(d) = hex_val(p.s.byte(p.pos)) else { return .None }
+            p.pos = p.pos + 1u64
+            if acc > 0x10FFFFu32 { return .None }
+            acc = (acc << 4u32) | d.to_u32()
+        }
+        if p.pos == start || p.pos >= p.n || p.s.byte(p.pos) != 125u8 || acc > 0x10FFFFu32 {
+            return .None
+        }
+        p.pos = p.pos + 1u64
+        return .Some(acc)
+    }
+    let .Some(cp) = ecma_parse_fixed_hex(mut p, 4u64) else { return .None }
+    if cp >= 0xD800u32 && cp <= 0xDBFFu32 && p.pos + 6u64 <= p.n
+        && p.s.byte(p.pos) == 92u8 && p.s.byte(p.pos + 1u64) == 117u8
+    {
+        let saved = p.pos
+        p.pos = p.pos + 2u64
+        if ecma_parse_fixed_hex(mut p, 4u64) is .Some(low) {
+            if low >= 0xDC00u32 && low <= 0xDFFFu32 {
+                return .Some(0x10000u32 + ((cp - 0xD800u32) << 10u32) + (low - 0xDC00u32))
+            }
+        }
+        p.pos = saved
+    }
+    .Some(cp)
+}
+
+priv fn ecma_parse_unicode_property(mut p: EcmaRegexParser, escape_start: u64) -> bool {
+    if p.pos >= p.n || p.s.byte(p.pos) != 123u8 { return false }
+    p.pos = p.pos + 1u64
+    let inner_start = p.pos
+    while p.pos < p.n && p.s.byte(p.pos) != 125u8 {
+        let b = p.s.byte(p.pos)
+        if !(is_ascii_alpha(b) || is_ascii_digit(b) || b == 95u8 || b == 61u8) { return false }
+        p.pos = p.pos + 1u64
+    }
+    if p.pos == inner_start || p.pos >= p.n { return false }
+    p.pos = p.pos + 1u64
+    let prop = p.s[escape_start..p.pos].clone()
+    try {
+        let _ = regex.Matcher.compile(
+            prop,
+            regex.CompileOptions { unicode: true, budget: regex.BudgetMode.Runtime },
+        )?
+        true
+    } catch {
+        regex.Refused { .. } => false,
+    }
+}
+
+priv fn is_ecma_id_start(cp: u32) -> bool {
+    if cp < 0x80u32 {
+        let b = cp.to_u8()
+        return is_ascii_alpha(b) || b == 95u8 || b == 36u8
+    }
+    regex.ucd.in_script("ID_Start", cp)
+}
+
+priv fn is_ecma_id_part(cp: u32) -> bool {
+    if cp < 0x80u32 {
+        let b = cp.to_u8()
+        return is_ascii_alpha(b) || is_ascii_digit(b) || b == 95u8 || b == 36u8
+    }
+    cp == 0x200Cu32 || cp == 0x200Du32 || regex.ucd.in_script("ID_Continue", cp)
+}
+
+priv fn ecma_parse_group_name(mut p: EcmaRegexParser) -> Option<str> {
+    let out = ""
+    let first = true
+    while p.pos < p.n && p.s.byte(p.pos) != 62u8 {
+        let b = p.s.byte(p.pos)
+        let cp = if b == 92u8 {
+            p.pos = p.pos + 1u64
+            if p.pos >= p.n || p.s.byte(p.pos) != 117u8 { return .None }
+            p.pos = p.pos + 1u64
+            let .Some(decoded) = ecma_parse_unicode_escape(mut p) else { return .None }
+            decoded
+        } else {
+            let c = p.s.scalar_at(p.pos)
+            p.pos = p.pos + std.text.scalar_len(b)
+            c
+        }
+        let ok = if first { is_ecma_id_start(cp) } else { is_ecma_id_part(cp) }
+        if !ok { return .None }
+        out.push_scalar(cp)
+        first = false
+    }
+    if first || p.pos >= p.n || p.s.byte(p.pos) != 62u8 { return .None }
+    p.pos = p.pos + 1u64
+    .Some(out)
+}
+
+priv fn ecma_parse_class_atom(mut p: EcmaRegexParser) -> Option<EcmaClassAtom> {
+    if p.pos >= p.n { return .None }
+    let b = p.s.byte(p.pos)
+    if b == 92u8 {
+        let esc_start = p.pos
+        p.pos = p.pos + 1u64
+        if p.pos >= p.n { return .None }
+        let e = p.s.byte(p.pos)
+        p.pos = p.pos + 1u64
+        if e == 102u8 { return .Some(EcmaClassAtom.Single { cp: 0x0Cu32 }) }
+        if e == 110u8 { return .Some(EcmaClassAtom.Single { cp: 0x0Au32 }) }
+        if e == 114u8 { return .Some(EcmaClassAtom.Single { cp: 0x0Du32 }) }
+        if e == 116u8 { return .Some(EcmaClassAtom.Single { cp: 0x09u32 }) }
+        if e == 118u8 { return .Some(EcmaClassAtom.Single { cp: 0x0Bu32 }) }
+        if e == 98u8 { return .Some(EcmaClassAtom.Single { cp: 0x08u32 }) }
+        if e == 45u8 { return .Some(EcmaClassAtom.Single { cp: 45u32 }) }
+        if e == 48u8 {
+            if p.pos < p.n && is_ascii_digit(p.s.byte(p.pos)) { return .None }
+            return .Some(EcmaClassAtom.Single { cp: 0u32 })
+        }
+        if e == 99u8 {
+            if p.pos >= p.n || !is_ascii_alpha(p.s.byte(p.pos)) { return .None }
+            let ch = p.s.byte(p.pos)
+            p.pos = p.pos + 1u64
+            return .Some(EcmaClassAtom.Single { cp: (ch & 31u8).to_u32() })
+        }
+        if e == 120u8 {
+            let .Some(cp) = ecma_parse_fixed_hex(mut p, 2u64) else { return .None }
+            return .Some(EcmaClassAtom.Single { cp })
+        }
+        if e == 117u8 {
+            let .Some(cp) = ecma_parse_unicode_escape(mut p) else { return .None }
+            return .Some(EcmaClassAtom.Single { cp })
+        }
+        if e == 100u8 || e == 68u8 || e == 115u8 || e == 83u8 || e == 119u8 || e == 87u8 {
+            return .Some(EcmaClassAtom.ClassSet)
+        }
+        if e == 112u8 || e == 80u8 {
+            if !ecma_parse_unicode_property(mut p, esc_start) { return .None }
+            return .Some(EcmaClassAtom.ClassSet)
+        }
+        if is_ecma_syntax_char(e) {
+            return .Some(EcmaClassAtom.Single { cp: e.to_u32() })
+        }
+        return .None
+    }
+    let cp = p.s.scalar_at(p.pos)
+    p.pos = p.pos + std.text.scalar_len(b)
+    .Some(EcmaClassAtom.Single { cp })
+}
+
+priv fn ecma_parse_char_class(mut p: EcmaRegexParser) -> bool {
+    p.pos = p.pos + 1u64
+    if p.pos < p.n && p.s.byte(p.pos) == 94u8 {
+        p.pos = p.pos + 1u64
+    }
+    while p.pos < p.n && p.s.byte(p.pos) != 93u8 {
+        let .Some(first) = ecma_parse_class_atom(mut p) else { return false }
+        if p.pos + 1u64 < p.n && p.s.byte(p.pos) == 45u8 && p.s.byte(p.pos + 1u64) != 93u8 {
+            p.pos = p.pos + 1u64
+            let .Some(second) = ecma_parse_class_atom(mut p) else { return false }
+            let EcmaClassAtom.Single { cp: lo } = first else { return false }
+            let EcmaClassAtom.Single { cp: hi } = second else { return false }
+            if lo > hi { return false }
+        }
+    }
+    if p.pos >= p.n || p.s.byte(p.pos) != 93u8 { return false }
+    p.pos = p.pos + 1u64
+    true
+}
+
+priv fn ecma_parse_quantifier(mut p: EcmaRegexParser) -> bool {
+    if p.pos >= p.n { return true }
+    let b = p.s.byte(p.pos)
+    if b == 42u8 || b == 43u8 || b == 63u8 {
+        p.pos = p.pos + 1u64
+        if p.pos < p.n && p.s.byte(p.pos) == 63u8 {
+            p.pos = p.pos + 1u64
+        }
+        return true
+    }
+    if b == 123u8 {
+        p.pos = p.pos + 1u64
+        let min_start = p.pos
+        while p.pos < p.n && is_ascii_digit(p.s.byte(p.pos)) {
+            p.pos = p.pos + 1u64
+        }
+        let min_end = p.pos
+        if min_end == min_start || p.pos >= p.n { return false }
+        if p.s.byte(p.pos) == 44u8 {
+            p.pos = p.pos + 1u64
+            let max_start = p.pos
+            while p.pos < p.n && is_ascii_digit(p.s.byte(p.pos)) {
+                p.pos = p.pos + 1u64
+            }
+            let max_end = p.pos
+            if max_end > max_start
+                && scale_cmp(
+                    scale_parse(p.s, min_start, min_end, false),
+                    scale_parse(p.s, max_start, max_end, false),
+                ) > 0
+            {
+                return false
+            }
+        }
+        if p.pos >= p.n || p.s.byte(p.pos) != 125u8 { return false }
+        p.pos = p.pos + 1u64
+        if p.pos < p.n && p.s.byte(p.pos) == 63u8 {
+            p.pos = p.pos + 1u64
+        }
+        return true
+    }
+    true
+}
+
+priv fn ecma_parse_atom_escape(mut p: EcmaRegexParser) -> Option<bool> {
+    let esc_start = p.pos
+    p.pos = p.pos + 1u64
+    if p.pos >= p.n { return .None }
+    let e = p.s.byte(p.pos)
+    p.pos = p.pos + 1u64
+    if e == 98u8 || e == 66u8 { return .Some(false) }
+    if e == 100u8 || e == 68u8 || e == 115u8 || e == 83u8 || e == 119u8 || e == 87u8 {
+        return .Some(true)
+    }
+    if e == 102u8 || e == 110u8 || e == 114u8 || e == 116u8 || e == 118u8 {
+        return .Some(true)
+    }
+    if e == 48u8 {
+        if p.pos < p.n && is_ascii_digit(p.s.byte(p.pos)) { return .None }
+        return .Some(true)
+    }
+    if e >= 49u8 && e <= 57u8 {
+        let num = (e - 48u8).to_u64()
+        while p.pos < p.n && is_ascii_digit(p.s.byte(p.pos)) {
+            if num < 1_000_000_000u64 {
+                num = num * 10u64 + (p.s.byte(p.pos) - 48u8).to_u64()
+            }
+            p.pos = p.pos + 1u64
+        }
+        p.numeric_backrefs.push(num)
+        return .Some(true)
+    }
+    if e == 99u8 {
+        if p.pos >= p.n || !is_ascii_alpha(p.s.byte(p.pos)) { return .None }
+        p.pos = p.pos + 1u64
+        return .Some(true)
+    }
+    if e == 120u8 {
+        let .Some(_) = ecma_parse_fixed_hex(mut p, 2u64) else { return .None }
+        return .Some(true)
+    }
+    if e == 117u8 {
+        let .Some(_) = ecma_parse_unicode_escape(mut p) else { return .None }
+        return .Some(true)
+    }
+    if e == 112u8 || e == 80u8 {
+        if !ecma_parse_unicode_property(mut p, esc_start) { return .None }
+        return .Some(true)
+    }
+    if e == 107u8 {
+        if p.pos >= p.n || p.s.byte(p.pos) != 60u8 { return .None }
+        p.pos = p.pos + 1u64
+        let .Some(name) = ecma_parse_group_name(mut p) else { return .None }
+        p.named_backrefs.push(name)
+        return .Some(true)
+    }
+    if is_ecma_syntax_char(e) {
+        return .Some(true)
+    }
+    .None
+}
+
+priv fn ecma_parse_group(mut p: EcmaRegexParser, depth: u64) -> Option<bool> {
+    if depth >= 256u64 { return .None }
+    p.pos = p.pos + 1u64
+    let quantifiable = true
+    if p.pos < p.n && p.s.byte(p.pos) == 63u8 {
+        p.pos = p.pos + 1u64
+        if p.pos >= p.n { return .None }
+        let g = p.s.byte(p.pos)
+        if g == 58u8 {
+            p.pos = p.pos + 1u64
+        } else if g == 61u8 || g == 33u8 {
+            p.pos = p.pos + 1u64
+            quantifiable = false
+        } else if g == 60u8 {
+            p.pos = p.pos + 1u64
+            if p.pos >= p.n { return .None }
+            let g2 = p.s.byte(p.pos)
+            if g2 == 61u8 || g2 == 33u8 {
+                p.pos = p.pos + 1u64
+                quantifiable = false
+            } else {
+                let .Some(name) = ecma_parse_group_name(mut p) else { return .None }
+                for i in 0..p.group_names.len() {
+                    if p.group_names[i] == name { return .None }
+                }
+                p.group_names.push(name)
+                p.group_count = p.group_count + 1u64
+            }
+        } else {
+            return .None
+        }
+    } else {
+        p.group_count = p.group_count + 1u64
+    }
+    if !ecma_parse_disjunction(mut p, depth + 1u64) { return .None }
+    if p.pos >= p.n || p.s.byte(p.pos) != 41u8 { return .None }
+    p.pos = p.pos + 1u64
+    .Some(quantifiable)
+}
+
+priv fn ecma_parse_alternative(mut p: EcmaRegexParser, depth: u64) -> bool {
+    while p.pos < p.n {
+        let b = p.s.byte(p.pos)
+        if b == 124u8 || b == 41u8 { break }
+        if b == 42u8 || b == 43u8 || b == 63u8 || b == 123u8 || b == 125u8 || b == 93u8 {
+            return false
+        }
+        let quantifiable = if b == 94u8 || b == 36u8 {
+            p.pos = p.pos + 1u64
+            false
+        } else if b == 46u8 {
+            p.pos = p.pos + 1u64
+            true
+        } else if b == 91u8 {
+            if !ecma_parse_char_class(mut p) { return false }
+            true
+        } else if b == 40u8 {
+            let .Some(q) = ecma_parse_group(mut p, depth) else { return false }
+            q
+        } else if b == 92u8 {
+            let .Some(q) = ecma_parse_atom_escape(mut p) else { return false }
+            q
+        } else {
+            p.pos = p.pos + std.text.scalar_len(b)
+            true
+        }
+        if quantifiable {
+            if !ecma_parse_quantifier(mut p) { return false }
+        }
+    }
+    true
+}
+
+priv fn ecma_parse_disjunction(mut p: EcmaRegexParser, depth: u64) -> bool {
+    loop {
+        if !ecma_parse_alternative(mut p, depth) { return false }
+        if p.pos < p.n && p.s.byte(p.pos) == 124u8 {
+            p.pos = p.pos + 1u64
+            continue
+        }
+        return true
+    }
+}
+
+priv fn is_valid_ecma_regex(s: str) -> bool {
+    let p = EcmaRegexParser {
+        s: s.clone(),
+        pos: 0u64,
+        n: s.len(),
+        group_count: 0u64,
+        group_names: [],
+        named_backrefs: [],
+        numeric_backrefs: [],
+    }
+    if !ecma_parse_disjunction(mut p, 0u64) { return false }
+    if p.pos != p.n { return false }
+    for i in 0..p.numeric_backrefs.len() {
+        if p.numeric_backrefs[i] > p.group_count { return false }
+    }
+    for i in 0..p.named_backrefs.len() {
+        let target = p.named_backrefs[i]
+        let found = for j in 0..p.group_names.len() {
+            if p.group_names[j] == target { break true }
+        } else {
+            false
+        }
+        if !found { return false }
+    }
+    true
 }

@@ -9,7 +9,7 @@
 
 ## Architecture
 - **Package:** Pure-Blood JSON Schema Draft 2020-12 validator (`package.blood`, namespace `jsonschema`, single dependency `regex` from Blood's official package set).
-- **Correctness bar:** Zero traps on malformed/hostile schemas or instances, exact arbitrary-precision decimal arithmetic (`multipleOf`, `minimum`/`maximum`), full Draft 2020-12 annotation propagation (`unevaluatedProperties`/`unevaluatedItems`), multi-document `Registry` support, opt-in `format` assertions for all 19 Draft 2020-12 formats, and passing the official JSON Schema Draft 2020-12 Test Suite (`1,300/1,300` required + `891/891` optional format tests).
+- **Correctness bar:** Zero traps on malformed/hostile schemas or instances, exact arbitrary-precision decimal arithmetic (`multipleOf`, `minimum`/`maximum`), full Draft 2020-12 annotation propagation (`unevaluatedProperties`/`unevaluatedItems`), multi-document `Registry` support, opt-in and vocabulary-driven `format` assertions for all 19 Draft 2020-12 formats (including compile-time rejection of unknown formats under explicit `format-assertion` vocabularies), ECMA-262 regular expression support, and passing the official JSON Schema Draft 2020-12 Test Suite (`1,300/1,300` required + `910/910` optional format + `127/127` optional Draft 2020-12 tests).
 
 ## Toolchain
 - **proto installs tools (`.prototools`); Moon runs every check and test (`moon run <task>`).** Never install dev toolchains outside proto.

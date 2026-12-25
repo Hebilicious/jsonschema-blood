@@ -178,7 +178,7 @@ async function open() {
             </g>
             <path :d="layout.files[group]" stroke="#e5d5bd" stroke-width="7"/>
             <g ref="wave" :opacity="run ? 1 : 0">
-              <use href="#perforations" color="#ff4059"/>
+              <use href="#perforations" color="#dc1f3a"/>
               <g v-for="s in failures" :key="s" :transform="`translate(${s % columns * 12} ${Math.floor(s / columns) * 12})`">
                 <rect width="12" height="12" fill="#090909"/>
                 <path d="M1 1l10 10m0-10L1 11" stroke="white" stroke-width="3"/>
@@ -186,7 +186,7 @@ async function open() {
             </g>
             <g :transform="`translate(${point.x} ${point.y})`">
               <rect x="-2" y="-2" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5"/>
-              <rect v-if="!run" x="2" y="2" width="8" height="8" fill="#ff4059"/>
+              <rect v-if="!run" x="2" y="2" width="8" height="8" fill="#dc1f3a"/>
             </g>
           </svg>
         </button>

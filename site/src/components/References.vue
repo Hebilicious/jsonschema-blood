@@ -41,7 +41,7 @@ function field(path: string) {
           </svg>
         </button>
         <svg class="thread" viewBox="0 0 720 166" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M187 80c0-60 42-58 44-19s33 62 42 22M447 83c0 62 53 94 63 43s15-55 23-43" stroke="#ff3451" stroke-width="3" fill="none"/>
+          <path d="M187 80c0-60 42-58 44-19s33 62 42 22M447 83c0 62 53 94 63 43s15-55 23-43" stroke="#dc1f3a" stroke-width="3" fill="none"/>
         </svg>
       </div>
       <div class="route" role="status">

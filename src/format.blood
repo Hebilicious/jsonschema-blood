@@ -1,5 +1,27 @@
 namespace jsonschema
 
+priv fn is_known_format(fmt: str) -> bool {
+    fmt == "date-time"
+        || fmt == "date"
+        || fmt == "time"
+        || fmt == "duration"
+        || fmt == "email"
+        || fmt == "idn-email"
+        || fmt == "hostname"
+        || fmt == "idn-hostname"
+        || fmt == "ipv4"
+        || fmt == "ipv6"
+        || fmt == "uri"
+        || fmt == "uri-reference"
+        || fmt == "iri"
+        || fmt == "iri-reference"
+        || fmt == "uri-template"
+        || fmt == "uuid"
+        || fmt == "json-pointer"
+        || fmt == "relative-json-pointer"
+        || fmt == "regex"
+}
+
 priv fn check_format(fmt: str, value: str) -> bool {
     if fmt == "date-time" { return is_valid_date_time(value) }
     if fmt == "date" { return is_valid_date(value) }
@@ -19,7 +41,7 @@ priv fn check_format(fmt: str, value: str) -> bool {
     if fmt == "uuid" { return is_valid_uuid(value) }
     if fmt == "json-pointer" { return is_valid_json_pointer(value) }
     if fmt == "relative-json-pointer" { return is_valid_relative_json_pointer(value) }
-    if fmt == "regex" { return is_valid_regex(value) }
+    if fmt == "regex" { return is_valid_ecma_regex(value) }
     true
 }
 
@@ -962,15 +984,6 @@ priv fn is_valid_relative_json_pointer(s: str) -> bool {
         return is_valid_json_pointer(s[pos..n].clone())
     }
     false
-}
-
-priv fn is_valid_regex(s: str) -> bool {
-    try {
-        let _ = compile_regex(s)?
-        true
-    } catch {
-        regex.Refused { .. } => false,
-    }
 }
 
 priv fn is_ucschar(c: u32) -> bool {

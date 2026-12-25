@@ -118,9 +118,9 @@ async function press() {
               </pattern>
             </defs>
             <g stroke="#111" stroke-linejoin="round" stroke-width="3">
-              <path d="M115 240l99 57 231-62v13l-231 62-99-58z" fill="#fb304a"/>
+              <path d="M115 240l99 57 231-62v13l-231 62-99-58z" fill="#dc1f3a"/>
               <path d="M112 220l102 59 234-63v19l-234 63-102-59z" fill="#141414" stroke="#aaa" stroke-width="1"/>
-              <path d="M112 233l102 59 234-63" fill="none" stroke="#ec324c" stroke-width="2"/>
+              <path d="M112 233l102 59 234-63" fill="none" stroke="#dc1f3a" stroke-width="2"/>
               <path d="M105 204l109 63 241-65v27l-241 65-109-63z" fill="#555"/>
               <path d="M105 204l109 63v27l-109-63z" fill="#ccc"/>
               <path d="M105 204l241-65 109 63-241 65z" fill="url(#wood)" stroke="#e5e5e5"/>

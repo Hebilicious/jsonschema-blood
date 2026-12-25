@@ -52,7 +52,7 @@ async function openTest(input: Input) {
   <section class="hero">
     <div class="intro">
       <h1>jsonschema<span class="sr"> for Blood</span></h1>
-      <p>Check JSON against a schema in <mark>Blood</mark>. Find out which value is wrong and which rule it broke.</p>
+      <p>Check JSON against <a class="bs-stamp" href="#suite">Draft 2020-12</a> schemas in <mark>Blood</mark>, with <a class="bs-stamp" href="#numbers">exact decimals</a> and <a class="bs-stamp" href="#playground">live error paths</a>.</p>
       <small>JSON Schema Draft 2020-12 · 1 dependency · v{{ data.version }}</small>
     </div>
     <Stamp />
@@ -94,7 +94,7 @@ async function openTest(input: Input) {
   <section id="suite">
     <div class="heading">
       <h2>Every required test passes</h2>
-      <p>All 1,300 required and 891 format tests, validated in-browser by Blood&nbsp;(WebAssembly).</p>
+      <p>All 1,300 required and 910 format tests, validated in-browser by Blood&nbsp;(WebAssembly).</p>
       <a href="/docs/compliance/">Compliance →</a>
     </div>
     <Suite @open="openTest" />

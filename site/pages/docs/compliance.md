@@ -12,9 +12,10 @@ The repository vendors the official [JSON Schema Test Suite](https://github.com/
 | Suite | Passed | Files |
 | --- | --- | --- |
 | Required Draft 2020-12 tests | 1,300 of 1,300 | 46 |
-| Optional format tests, with `format_assertion: true` | 891 of 891 | 19 |
+| Optional format tests, with `format_assertion: true` | 910 of 910 | 21 |
+| Optional Draft 2020-12 tests | 127 of 127 | 11 |
 
-The build fails if a test fails or if the number of tests changes. The format row covers all 19 formats defined by Draft 2020-12. Other optional test files, such as `ecmascript-regex`, are not vendored.
+The build fails if a test fails or if the number of tests changes. Every Draft 2020-12 test file in the pinned suite is vendored and run, including all 19 formats, unknown formats, ECMA-262 regular expressions, `bignum`, `float-overflow`, and custom `format-assertion` vocabularies. Only the two older-draft compatibility files (`cross-draft` and `dependencies-compatibility`) are excluded.
 
 ## Numbers
 
