@@ -19,7 +19,7 @@ const wave = ref<SVGElement>();
 let sweep: Animation | undefined;
 let beat: number | undefined;
 let request = 0;
-const columns = computed(() => tab.value ? 45 : 64);
+const columns = computed(() => tab.value ? 52 : 64);
 const count = (n: number) => n.toLocaleString("en-US");
 const layout = computed(() => {
   const slots: number[] = [];

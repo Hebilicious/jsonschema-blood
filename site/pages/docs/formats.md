@@ -1,6 +1,6 @@
 ---
 title: Formats
-description: Turn on format assertions, and see which of the Draft 2020-12 formats are checked.
+description: Turn on format assertions and see all 19 Draft 2020-12 formats checked by jsonschema.
 ---
 
 # Formats
@@ -25,12 +25,12 @@ assert !strict.is_valid(value)
 | Group | Formats |
 | --- | --- |
 | Dates and times | `date-time`, `date`, `time`, `duration` |
-| Email and hosts | `email`, `hostname`, `ipv4`, `ipv6` |
-| Identifiers | `uri`, `uri-reference`, `uuid` |
+| Email and hosts | `email`, `idn-email`, `hostname`, `idn-hostname`, `ipv4`, `ipv6` |
+| Identifiers | `uri`, `uri-reference`, `iri`, `iri-reference`, `uri-template`, `uuid` |
 | Pointers and patterns | `json-pointer`, `relative-json-pointer`, `regex` |
 
-In `time` and `date-time`, a leap second is valid only at 23:59:60 UTC. `hostname` decodes `xn--` labels and checks them against the IDNA 2008 rules.
+In `time` and `date-time`, a leap second is valid only at 23:59:60 UTC. `hostname` and `idn-hostname` check IDNA 2008 rules, canonical Punycode round-tripping, and RFC 5893 Bidi rules; `idn-hostname` applies UTS #46 mapping and Unicode 16.0 NFC normalization.
 
-## Formats that are not checked
+## Unknown formats
 
-Draft 2020-12 defines five more formats that this package does not implement: `idn-email`, `idn-hostname`, `iri`, `iri-reference`, and `uri-template`. With these, and with any format name the package does not know, every string is valid. If you depend on one of them, add a `pattern` or check the value yourself.
+All 19 formats defined by Draft 2020-12 are checked when `format_assertion` is `true`. Unknown format names are accepted without error (the Draft 2020-12 `format-assertion` vocabulary specifies rejecting unknown formats, which this package does not currently enforce).

@@ -94,7 +94,7 @@ async function openTest(input: Input) {
   <section id="suite">
     <div class="heading">
       <h2>Every required test passes</h2>
-      <p>Official Draft 2020-12 test suite, validated in-browser by Blood (WebAssembly). <a href="/docs/formats/">14 of 19 formats checked →</a></p>
+      <p>All 1,300 required and 891 format tests, validated in-browser by Blood&nbsp;(WebAssembly).</p>
       <a href="/docs/compliance/">Compliance →</a>
     </div>
     <Suite @open="openTest" />

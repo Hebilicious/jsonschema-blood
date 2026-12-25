@@ -168,9 +168,9 @@ test "official JSON Schema Draft 2020-12 optional format test suite" {
                 }
             }
         }
-        assert stats.files == 14u64
-        assert stats.cases == 661u64
-        assert stats.passed == 661u64
+        assert stats.files == 19u64
+        assert stats.cases == 891u64
+        assert stats.passed == 891u64
         assert stats.failures.len() == 0u64
     }
 }
