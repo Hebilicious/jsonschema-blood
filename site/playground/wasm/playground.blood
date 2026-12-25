@@ -1,0 +1,45 @@
+namespace playground
+
+@derive(std.Json)
+priv struct SyntaxError {
+    input: str,
+    at: u64,
+    expected: str,
+}
+
+@derive(std.Json)
+priv struct CompileError {
+    path: str,
+    message: str,
+}
+
+priv fn parse(input: str, bytes: [u8]) -> std.json.Value fails { SyntaxError } {
+    try {
+        std.json.Value.parse(std.text.from_utf8_slice(bytes)?)?
+    } catch {
+        std.json.Bad { at, expected, .. } => fail SyntaxError { input: input.clone(), at, expected },
+        std.Malformed { .. } => fail SyntaxError { input: input.clone(), at: 0u64, expected: "UTF-8 text" },
+    }
+}
+
+priv fn report(schema: [u8], instance: [u8], formats: bool) -> str {
+    try {
+        let raw = parse("schema", schema)?
+        let value = parse("value", instance)?
+        let compiled = jsonschema.Schema.compile_with(raw, jsonschema.CompileOptions { format_assertion: formats })?
+        "{\"result\":${compiled.validate(value).to_basic_json()}}"
+    } catch {
+        SyntaxError { input, at, expected } => "{\"syntax\":${std.json.encode(SyntaxError { input, at, expected })}}",
+        jsonschema.SchemaError { path, message } => "{\"schemaError\":${std.json.encode(CompileError { path, message })}}",
+    }
+}
+
+/// Writes the report into `out` and returns its full length. When that is longer than `out`, call again with more room.
+@export("playground_validate")
+pub fn validate(schema: [u8], instance: [u8], formats: u32, mut out: [u8]) -> u32 {
+    let text = report(schema, instance, formats != 0u32)
+    for i in 0..std.num.min<u64>(text.len(), out.len()) {
+        out[i] = text.byte(i)
+    }
+    text.len().to_u32()
+}

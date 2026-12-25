@@ -21,7 +21,19 @@ fileGroups:
     - "/pnpm-lock.yaml"
 
 tasks:
+  playground:
+    description: "Compile the validator in src/ to WebAssembly for the playground of the homepage. Clang and the linker come from the WASI SDK."
+    script: >-
+      cd playground
+      && rm -rf jsonschema && mkdir jsonschema && cp -r ../../package.blood ../../src jsonschema/
+      && blood pkg fetch
+      && export BLOOD_CC="$(proto bin --reporter text wasi-sdk)" BLOOD_WASM_LD="$PWD/wasm-ld.sh"
+      && blood --db .blood build playground.validate --release --opt s --emit cdylib --target wasm32-unknown-unknown -o playground.wasm
+    inputs: ["playground/.prototools", "playground/wasi-sdk.toml", "playground/workspace.blood", "playground/package.lock", "playground/wasm-ld.sh", "playground/wasm/**/*", "/package.blood", "/src/**/*.blood", "/.prototools"]
+    outputs: ["playground/playground.wasm"]
+
   dev:
+    deps: ["playground"]
     description: "Serve the site with live reload at http://localhost:5173."
     command: "vite"
     preset: "server"
@@ -33,6 +45,7 @@ tasks:
     inputs: ["@group(site)", "tsconfig.json"]
 
   build:
+    deps: ["playground"]
     description: "Build the site into dist/, and the Worker for cf into .cloudflare/output/."
     command: "vite"
     args: ["build"]
