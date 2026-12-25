@@ -273,9 +273,7 @@ priv fn resolve_vocab_from_schema_uri(
         } else if key == "https://json-schema.org/draft/2020-12/vocab/format-annotation" {
             continue
         } else if key == "https://json-schema.org/draft/2020-12/vocab/format-assertion" {
-            if required {
-                format_assertion = true
-            }
+            format_assertion = true
         } else if required {
             fail SchemaError {
                 path: append_pointer(schema_pointer, "$$schema"),

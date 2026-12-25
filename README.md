@@ -9,7 +9,7 @@
   <a href="https://github.com/Hebilicious/jsonschema-blood/releases/latest"><img src="https://img.shields.io/github/v/release/Hebilicious/jsonschema-blood?label=release&labelColor=090909&color=dc1f3a" alt="Latest release"></a>
   <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FHebilicious%2Fjsonschema-blood%2Fmain%2F.prototools&query=%24.blood&label=Blood&labelColor=090909&color=dc1f3a" alt="Blood version"></a>
   <a href="https://jsonschema-blood.hebilicious.workers.dev/docs/compliance/"><img src="https://img.shields.io/badge/Draft_2020--12-1%2C300%2F1%2C300-dc1f3a?labelColor=090909" alt="Required Draft 2020-12 tests: 1,300 of 1,300 pass"></a>
-  <a href="https://jsonschema-blood.hebilicious.workers.dev/docs/formats/"><img src="https://img.shields.io/badge/formats-891%2F891-dc1f3a?labelColor=090909" alt="Format tests: 891 of 891 pass"></a>
+  <a href="https://jsonschema-blood.hebilicious.workers.dev/docs/formats/"><img src="https://img.shields.io/badge/formats-910%2F910-dc1f3a?labelColor=090909" alt="Format tests: 910 of 910 pass"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Hebilicious/jsonschema-blood?labelColor=090909&color=dc1f3a" alt="MIT license"></a>
   <a href="https://jsonschema-blood.hebilicious.workers.dev"><img src="https://img.shields.io/badge/docs-live-dc1f3a?labelColor=090909" alt="Documentation"></a>
 </p>
@@ -102,7 +102,8 @@ assert !compiled.is_valid(std.json.Value.parse(r##"{ "customer": { "email": "not
 Tested against the vendored official [JSON Schema Test Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (`tests/draft2020-12`, commit `245a45a`):
 
 - Required tests: 1,300 of 1,300 pass, from all 46 files.
-- Optional `format` tests, with `format_assertion: true`: 891 of 891 pass, across all 19 Draft 2020-12 formats.
+- Optional `format` tests, with `format_assertion: true`: 910 of 910 pass, from all 21 files (all 19 Draft 2020-12 formats, unknown formats, and ECMA-262 regex).
+- Optional Draft 2020-12 tests: 127 of 127 pass, across all 11 Draft 2020-12 optional files (`bignum`, `float-overflow`, `ecmascript-regex`, `format-assertion`, `non-bmp-regex`, anchors, and IDs).
 
 See [compliance and limits](https://jsonschema-blood.hebilicious.workers.dev/docs/compliance/).
 

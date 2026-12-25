@@ -240,6 +240,10 @@ code, pre { font-family: inherit; }
   }
   th, td { padding: .65rem; }
 }
+@media (max-width: 30rem) {
+  table { font-size: .8rem; overflow-wrap: anywhere; }
+  th, td { padding: .45rem .35rem; }
+}
 
 .stock {
   position: relative;

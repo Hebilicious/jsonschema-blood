@@ -168,9 +168,28 @@ test "official JSON Schema Draft 2020-12 optional format test suite" {
                 }
             }
         }
-        assert stats.files == 19u64
-        assert stats.cases == 891u64
-        assert stats.passed == 891u64
+        assert stats.files == 21u64
+        assert stats.cases == 910u64
+        assert stats.passed == 910u64
+        assert stats.failures.len() == 0u64
+    }
+}
+
+test "official JSON Schema Draft 2020-12 optional test suite" {
+    provide { std.sys.Host } {
+        let reg = build_suite_registry()?
+        let stats = run_suite_dir("testdata/JSON-Schema-Test-Suite/tests/draft2020-12/optional", reg, false)?
+        if stats.failures.len() > 0u64 {
+            std.sys.Stdio.eprintln("OPTIONAL SUITE: ${stats.passed}/${stats.cases} passed (${stats.files} files, ${stats.groups} groups, ${stats.failures.len()} failures)")
+            for i in 0..stats.failures.len() {
+                if stats.failures.get_view(i) is .Some(msg) {
+                    std.sys.Stdio.eprintln("  FAIL: ${msg}")
+                }
+            }
+        }
+        assert stats.files == 11u64
+        assert stats.cases == 127u64
+        assert stats.passed == 127u64
         assert stats.failures.len() == 0u64
     }
 }

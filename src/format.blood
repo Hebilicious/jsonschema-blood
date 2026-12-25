@@ -965,12 +965,7 @@ priv fn is_valid_relative_json_pointer(s: str) -> bool {
 }
 
 priv fn is_valid_regex(s: str) -> bool {
-    try {
-        let _ = compile_regex(s)?
-        true
-    } catch {
-        regex.Refused { .. } => false,
-    }
+    is_valid_ecma_regex(s)
 }
 
 priv fn is_ucschar(c: u32) -> bool {
