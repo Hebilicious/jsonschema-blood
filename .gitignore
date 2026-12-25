@@ -1,6 +1,9 @@
 .blood/
 .claude/skills
+.DS_Store
 .moon/cache/
+node_modules/
+site/.cloudflare/
+site/dist/
 .tmp/
 .worktrees/
-.DS_Store

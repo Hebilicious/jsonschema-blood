@@ -1,0 +1,56 @@
+language: "typescript"
+layer: "application"
+
+project:
+  title: "jsonschema-blood site"
+  description: "The documentation site of jsonschema, built with vaporpress and deployed on Cloudflare Workers."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+fileGroups:
+  site:
+    - "src/**/*"
+    - "pages/**/*"
+    - "public/**/*"
+    - "patches/**/*"
+    - "cssforge.config.ts"
+    - "vite.config.ts"
+    - "package.json"
+    - "/package.blood"
+    - "/pnpm-lock.yaml"
+
+tasks:
+  dev:
+    description: "Serve the site with live reload at http://localhost:5173."
+    command: "vite"
+    preset: "server"
+
+  typecheck:
+    description: "Type-check the modules and the configuration of the site."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs: ["@group(site)", "tsconfig.json"]
+
+  build:
+    description: "Build the site into dist/, and the Worker for cf into .cloudflare/output/."
+    command: "vite"
+    args: ["build"]
+    inputs: ["@group(site)", "$CLOUDFLARE_PREVIEW_BUILD"]
+    outputs: ["dist/**/*", ".cloudflare/output/**/*"]
+
+  deploy:
+    description: "Deploy the built Worker to production. Workers Builds runs it for main."
+    command: "cf"
+    args: ["deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false
+
+  deploy-preview:
+    description: "Deploy a build made with CLOUDFLARE_PREVIEW_BUILD=true as a Worker Preview named after the branch. Workers Builds runs it for every branch except main."
+    command: "cf"
+    args: ["previews", "deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false
