@@ -34,14 +34,6 @@ priv fn regex_matches(r: CompiledRegex, hay: str) -> bool {
     }
 }
 
-priv fn push_hex_escape(mut out: std.bytes.Bytes, v: u8) {
-    let hi = (v >> 4u8) & 0x0Fu8
-    let lo = v & 0x0Fu8
-    out.push_str("\\x")
-    out.push_byte(if hi < 10u8 { 48u8 + hi } else { 87u8 + hi })
-    out.push_byte(if lo < 10u8 { 48u8 + lo } else { 87u8 + lo })
-}
-
 priv fn translate_ecma_regex(pattern: str, pcre_dollar: bool) -> str {
     let out = std.bytes.Bytes.new()
     let in_class = false
@@ -53,7 +45,10 @@ priv fn translate_ecma_regex(pattern: str, pcre_dollar: bool) -> str {
             if i + 1u64 < n {
                 let next = pattern.byte(i + 1u64)
                 if next == 99u8 && i + 2u64 < n && is_ascii_alpha(pattern.byte(i + 2u64)) {
-                    push_hex_escape(mut out, pattern.byte(i + 2u64) & 31u8)
+                    let v = (pattern.byte(i + 2u64) & 31u8).to_u64()
+                    out.push_str("\\x")
+                    out.push_byte(std.enc.hex_digit_upper((v >> 4u64) & 0x0Fu64))
+                    out.push_byte(std.enc.hex_digit_upper(v & 0x0Fu64))
                     i = i + 3u64
                     continue
                 }
@@ -114,10 +109,6 @@ priv fn translate_ecma_regex(pattern: str, pcre_dollar: bool) -> str {
             i = i + 1u64
             if i < n && pattern.byte(i) == 94u8 {
                 out.push_byte(94u8)
-                i = i + 1u64
-            }
-            if i < n && pattern.byte(i) == 93u8 {
-                out.push_byte(93u8)
                 i = i + 1u64
             }
         } else if b == 93u8 && in_class {
@@ -255,26 +246,8 @@ priv fn is_ecma_id_part(cp: u32) -> bool {
     cp == 0x200Cu32 || cp == 0x200Du32 || regex.ucd.in_script("ID_Continue", cp)
 }
 
-priv fn push_utf8_scalar(mut out: std.bytes.Bytes, cp: u32) {
-    if cp < 0x80u32 {
-        out.push_byte(cp.to_u8())
-    } else if cp < 0x800u32 {
-        out.push_byte((0xC0u32 | (cp >> 6u32)).to_u8())
-        out.push_byte((0x80u32 | (cp & 0x3Fu32)).to_u8())
-    } else if cp < 0x10000u32 {
-        out.push_byte((0xE0u32 | (cp >> 12u32)).to_u8())
-        out.push_byte((0x80u32 | ((cp >> 6u32) & 0x3Fu32)).to_u8())
-        out.push_byte((0x80u32 | (cp & 0x3Fu32)).to_u8())
-    } else {
-        out.push_byte((0xF0u32 | (cp >> 18u32)).to_u8())
-        out.push_byte((0x80u32 | ((cp >> 12u32) & 0x3Fu32)).to_u8())
-        out.push_byte((0x80u32 | ((cp >> 6u32) & 0x3Fu32)).to_u8())
-        out.push_byte((0x80u32 | (cp & 0x3Fu32)).to_u8())
-    }
-}
-
 priv fn ecma_parse_group_name(mut p: EcmaRegexParser) -> Option<str> {
-    let out = std.bytes.Bytes.new()
+    let out = ""
     let first = true
     while p.pos < p.n && p.s.byte(p.pos) != 62u8 {
         let b = p.s.byte(p.pos)
@@ -291,14 +264,12 @@ priv fn ecma_parse_group_name(mut p: EcmaRegexParser) -> Option<str> {
         }
         let ok = if first { is_ecma_id_start(cp) } else { is_ecma_id_part(cp) }
         if !ok { return .None }
-        push_utf8_scalar(mut out, cp)
+        out.push_scalar(cp)
         first = false
     }
     if first || p.pos >= p.n || p.s.byte(p.pos) != 62u8 { return .None }
     p.pos = p.pos + 1u64
-    try { .Some(out.to_str()?) } catch {
-        std.Malformed { .. } => .None,
-    }
+    .Some(out)
 }
 
 priv fn ecma_parse_class_atom(mut p: EcmaRegexParser) -> Option<EcmaClassAtom> {
@@ -372,26 +343,6 @@ priv fn ecma_parse_char_class(mut p: EcmaRegexParser) -> bool {
     true
 }
 
-priv fn decimal_gt(s: str, a_start: u64, a_end: u64, b_start: u64, b_end: u64) -> bool {
-    let ai = a_start
-    while ai < a_end && s.byte(ai) == 48u8 {
-        ai = ai + 1u64
-    }
-    let bi = b_start
-    while bi < b_end && s.byte(bi) == 48u8 {
-        bi = bi + 1u64
-    }
-    let alen = a_end - ai
-    let blen = b_end - bi
-    if alen != blen { return alen > blen }
-    for k in 0..alen {
-        let ab = s.byte(ai + k)
-        let bb = s.byte(bi + k)
-        if ab != bb { return ab > bb }
-    }
-    false
-}
-
 priv fn ecma_parse_quantifier(mut p: EcmaRegexParser) -> bool {
     if p.pos >= p.n { return true }
     let b = p.s.byte(p.pos)
@@ -417,7 +368,12 @@ priv fn ecma_parse_quantifier(mut p: EcmaRegexParser) -> bool {
                 p.pos = p.pos + 1u64
             }
             let max_end = p.pos
-            if max_end > max_start && decimal_gt(p.s, min_start, min_end, max_start, max_end) {
+            if max_end > max_start
+                && scale_cmp(
+                    scale_parse(p.s, min_start, min_end, false),
+                    scale_parse(p.s, max_start, max_end, false),
+                ) > 0
+            {
                 return false
             }
         }

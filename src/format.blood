@@ -19,7 +19,7 @@ priv fn check_format(fmt: str, value: str) -> bool {
     if fmt == "uuid" { return is_valid_uuid(value) }
     if fmt == "json-pointer" { return is_valid_json_pointer(value) }
     if fmt == "relative-json-pointer" { return is_valid_relative_json_pointer(value) }
-    if fmt == "regex" { return is_valid_regex(value) }
+    if fmt == "regex" { return is_valid_ecma_regex(value) }
     true
 }
 
@@ -962,10 +962,6 @@ priv fn is_valid_relative_json_pointer(s: str) -> bool {
         return is_valid_json_pointer(s[pos..n].clone())
     }
     false
-}
-
-priv fn is_valid_regex(s: str) -> bool {
-    is_valid_ecma_regex(s)
 }
 
 priv fn is_ucschar(c: u32) -> bool {
