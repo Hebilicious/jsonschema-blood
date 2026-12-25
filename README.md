@@ -14,7 +14,9 @@
   <a href="https://jsonschema-blood.hebilicious.workers.dev"><img src="https://img.shields.io/badge/docs-live-dc1f3a?labelColor=090909" alt="Documentation"></a>
 </p>
 
-A JSON Schema Draft 2020-12 validator written in Blood. The package is called `jsonschema`, and its only dependency is `regex`. The documentation is at [jsonschema-blood.hebilicious.workers.dev](https://jsonschema-blood.hebilicious.workers.dev).
+Check JSON against a schema in Blood, and find out which value is wrong and which rule it broke. JSON Schema Draft 2020-12, with `regex` as the only dependency.
+
+[Documentation and live playground](https://jsonschema-blood.hebilicious.workers.dev)
 
 ## Install
 
@@ -38,57 +40,45 @@ blood pkg lock && blood pkg fetch
 ## Quick example
 
 ```blood
-let raw = std.json.Value.parse(r##"{
+let schema = std.json.Value.parse(r##"{
     "type": "object",
-    "required": ["id", "tags"],
+    "required": ["sku", "price"],
     "properties": {
-        "id": { "type": "integer", "minimum": 1 },
-        "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
-    },
-    "additionalProperties": false
-}"##)?
-
-let schema = jsonschema.Schema.compile(raw)?
-let instance = std.json.Value.parse(r##"{"id": 42, "tags": ["blood", "json"]}"##)?
-
-assert schema.is_valid(instance)
-
-let result = schema.validate(instance)
-let basic_json = result.to_basic_json()
-```
-
-## Multi-document `Registry` and `format` assertions
-
-By default, `format` is annotation-only per JSON Schema Draft 2020-12. Pass `CompileOptions` to register external `$id` documents and enable `format` assertions:
-
-```blood
-let reg = jsonschema.Registry.new()
-reg.add(
-    "https://example.com/common.json",
-    std.json.Value.parse(r##"{
-        "$defs": {
-            "email": { "type": "string", "format": "email" }
-        }
-    }"##)?,
-)
-
-let raw = std.json.Value.parse(r##"{
-    "type": "object",
-    "required": ["contact"],
-    "properties": {
-        "contact": { "$ref": "https://example.com/common.json#/$defs/email" }
+        "sku": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]+$" },
+        "price": { "type": "number", "multipleOf": 0.01 }
     }
 }"##)?
+let compiled = jsonschema.Schema.compile(schema)?
 
-let schema = jsonschema.Schema.compile_with(raw, jsonschema.CompileOptions {
+let order = std.json.Value.parse(r##"{ "sku": "abc-7", "price": 19.999 }"##)?
+let result = compiled.validate(order)
+
+for e in result.errors {
+    std.sys.Stdio.eprintln(e.format())
+}
+```
+
+```text
+/price (multipleOf): number is not a multiple of divisor
+/sku (pattern): string does not match pattern ^[A-Z]{3}-[0-9]+$
+```
+
+## Other documents and `format`
+
+`$ref` never reads the network. Put the documents it can reach in a `Registry`. `format` is checked only when you turn it on, as Draft 2020-12 specifies.
+
+```blood
+let customer = std.json.Value.parse(r##"{ "properties": { "email": { "format": "email" } } }"##)?
+let schema = std.json.Value.parse(r##"{ "properties": { "customer": { "$ref": "https://example.org/customer" } } }"##)?
+
+let reg = jsonschema.Registry.new()
+reg.add("https://example.org/customer", customer)
+let compiled = jsonschema.Schema.compile_with(schema, jsonschema.CompileOptions {
     registry: .Some(reg),
     format_assertion: true,
 })?
 
-let res = schema.validate(std.json.Value.parse(r##"{"contact": "not-an-email"}"##)?)
-assert !res.valid
-// res.to_basic_json() emits Draft 2020-12 Basic output:
-// {"valid":false,"errors":[{"instanceLocation":"/contact","keywordLocation":"/properties/contact/$ref/format","absoluteKeywordLocation":"https://example.com/common.json#/$defs/email/format","error":"string does not match format email"}]}
+assert !compiled.is_valid(std.json.Value.parse(r##"{ "customer": { "email": "not-an-email" } }"##)?)
 ```
 
 ## Public API
@@ -111,9 +101,10 @@ assert !res.valid
 
 Tested against the vendored official [JSON Schema Test Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (`tests/draft2020-12`, commit `245a45a`):
 
-- **Required Draft 2020-12 suite:** **1,300 / 1,300 passed (100%)** across all 46 files (385 groups, 0 skipped), including remote `$ref` resolution via `Registry`, built-in Draft 2020-12 meta-schemas, `$vocabulary`, `$dynamicRef`/`$dynamicAnchor`, `unevaluatedProperties`/`unevaluatedItems`, exact arbitrary-precision decimal arithmetic (`multipleOf`, numeric bounds), and Unicode regex property escapes.
-- **Optional `format` assertion suite (`format_assertion: true`):** **661 / 661 passed (100%)** across all 14 supported formats (0 skipped):
-  `date-time`, `date`, `time`, `duration`, `email`, `hostname` (including RFC 5891/5892 IDNA2008 A-label Punycode validation), `ipv4`, `ipv6`, `uri`, `uri-reference`, `uuid`, `json-pointer`, `relative-json-pointer`, and `regex`. The other five Draft 2020-12 formats (`idn-email`, `idn-hostname`, `iri`, `iri-reference`, `uri-template`) are not implemented and accept every string.
+- Required tests: 1,300 of 1,300 pass, from all 46 files.
+- Optional `format` tests, with `format_assertion: true`: 661 of 661 pass, for the 14 formats the package checks. The other five (`idn-email`, `idn-hostname`, `iri`, `iri-reference`, `uri-template`) are not checked.
+
+See [compliance and limits](https://jsonschema-blood.hebilicious.workers.dev/docs/compliance/).
 
 ## Development
 

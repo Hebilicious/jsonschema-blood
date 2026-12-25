@@ -32,8 +32,15 @@ tasks:
     inputs: ["playground/.prototools", "playground/wasi-sdk.toml", "playground/workspace.blood", "playground/package.lock", "playground/wasm-ld.sh", "playground/wasm/**/*", "/package.blood", "/src/**/*.blood", "/.prototools"]
     outputs: ["playground/playground.wasm"]
 
+  suite:
+    description: "Pack the official test suite in testdata/ into one file, for the homepage."
+    command: "node"
+    args: ["scripts/write-suite.ts"]
+    inputs: ["scripts/write-suite.ts", "/testdata/**/*.json"]
+    outputs: ["playground/suite.json"]
+
   dev:
-    deps: ["playground"]
+    deps: ["playground", "suite"]
     description: "Serve the site with live reload at http://localhost:5173."
     command: "vite"
     preset: "server"
@@ -42,10 +49,10 @@ tasks:
     description: "Type-check the modules and the configuration of the site."
     command: "tsc"
     args: ["-p", "."]
-    inputs: ["@group(site)", "tsconfig.json"]
+    inputs: ["@group(site)", "scripts/**/*.ts", "tsconfig.json"]
 
   build:
-    deps: ["playground"]
+    deps: ["playground", "suite"]
     description: "Build the site into dist/, and the Worker for cf into .cloudflare/output/."
     command: "vite"
     args: ["build"]

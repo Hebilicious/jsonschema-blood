@@ -7,5 +7,6 @@ site/.cloudflare/
 site/dist/
 site/playground/jsonschema/
 site/playground/playground.wasm
+site/playground/suite.json
 .tmp/
 .worktrees/

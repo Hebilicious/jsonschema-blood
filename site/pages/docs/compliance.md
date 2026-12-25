@@ -14,7 +14,7 @@ The repository vendors the official [JSON Schema Test Suite](https://github.com/
 | Required Draft 2020-12 tests | 1,300 of 1,300 | 46 |
 | Optional format tests, with `format_assertion: true` | 661 of 661 | 14 |
 
-The build fails if a test fails or if the number of tests changes. The format row covers the 14 formats the package implements; [five others](/docs/formats/#formats-that-are-not-checked) are not checked. The other optional tests of the suite, such as `ecmascript-regex`, are not vendored and have no result here.
+The build fails if a test fails or if the number of tests changes. The format row covers the 14 formats the package implements; [five others](/docs/formats/#formats-that-are-not-checked) are not checked. The other optional tests, such as `ecmascript-regex`, are not vendored.
 
 ## Numbers
 
@@ -32,7 +32,7 @@ An exponent as large as `1e4000000000000000000` works in `const` and `maximum`.
 
 ## Limits
 
-- `std.json.Value.parse` refuses JSON nested deeper than 128 levels, before this package sees it. Values you build in code can go deeper.
+- `std.json.Value.parse` fails on JSON nested deeper than 128 levels, before this package sees it. Values you build in code can go deeper.
 - Schemas nested deeper than 256 levels fail to compile with a `SchemaError`.
 - Validation stops at 256 levels and reports `maximum validation depth exceeded`. Following a `$ref` counts as a level, so a recursive schema reaches the limit on shallower data.
 - `json_equal` returns `false` for values nested deeper than 256 levels, even when they are the same.

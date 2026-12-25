@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { copyCodeOnClick } from "vaporpress/behaviors";
 import { RouterView, usePage } from "vaporpress/client";
+import PageFooter from "./components/PageFooter.vue";
 import { docs, repository } from "./nav.ts";
 import { useSound } from "./sound.ts";
 
@@ -30,7 +31,7 @@ onMounted(() => {
 
 function addCopyButtons() {
   if (!navigator.clipboard) return;
-  for (const pre of document.querySelectorAll("pre.shiki")) {
+  for (const pre of document.querySelectorAll(".prose pre.shiki")) {
     if (pre.querySelector(".copy")) continue;
     const button = document.createElement("button");
     button.className = "copy";
@@ -66,7 +67,7 @@ function addCopyButtons() {
         <a v-for="link in docs" :key="link.path" :href="link.path" :aria-current="page.path === link.path ? 'page' : undefined" @click="expanded = false">{{ link.title }}</a>
       </div>
     </nav>
-    <main id="content" tabindex="-1" :class="{ prose: page.path !== '/' }"><RouterView /></main>
+    <main id="content" tabindex="-1" :class="{ prose: page.path !== '/' }"><RouterView /><PageFooter v-if="inDocs" /></main>
   </div>
-  <footer><a :href="repository">Source <span aria-hidden="true">↗</span></a> MIT</footer>
+  <footer><a href="/docs/">Docs</a><a href="/llms.txt">llms.txt</a><a :href="repository">GitHub ↗</a><a :href="repository + '/blob/main/LICENSE'">MIT license ↗</a></footer>
 </template>

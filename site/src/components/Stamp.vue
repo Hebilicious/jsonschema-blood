@@ -1,67 +1,166 @@
+<script setup lang="ts" vapor>
+import { onMounted, onUnmounted, ref, shallowRef } from "vue";
+import { useVoice } from "../sound.ts";
+import { slip } from "../exhibits/inputs.ts";
+import type { Report } from "../playground.ts";
+import { loadValidator } from "../validator.ts";
+
+const play = useVoice();
+const tool = ref<HTMLElement>();
+const surface = ref<HTMLCanvasElement>();
+const model = ref<SVGSVGElement>();
+const fields = [
+  { key: "sku", values: ["abc-7", "ABC-7"], rule: "three capitals, a dash, digits" },
+  { key: "price", values: [19.999, 19.99], rule: "a multiple of 0.01" },
+];
+const choices = ref([0, 0]);
+const result = shallowRef<Extract<Report, { result: unknown }>["result"]>();
+const message = ref("");
+let request = 0;
+let slam: Animation | undefined;
+let visible = false;
+let observer: IntersectionObserver;
+let size: ResizeObserver;
+
+onMounted(() => {
+  async function texture() {
+    if (!visible) return;
+    const { engrave } = await import("../exhibits/engrave.ts");
+    if (visible && model.value && surface.value) await engrave(model.value, surface.value);
+  }
+  size = new ResizeObserver(texture);
+  observer = new IntersectionObserver(([entry]) => {
+    visible = entry!.isIntersecting;
+    if (visible) size.observe(model.value!);
+    else {
+      size.disconnect();
+      slam?.finish();
+    }
+  });
+  observer.observe(tool.value!);
+});
+onUnmounted(() => {
+  request++;
+  visible = false;
+  observer.disconnect();
+  size.disconnect();
+  slam?.cancel();
+});
+
+function change(i: number) {
+  request++;
+  slam?.cancel();
+  result.value = undefined;
+  message.value = "";
+  choices.value[i] = 1 - choices.value[i]!;
+  play("paper");
+}
+async function press() {
+  const token = ++request;
+  slam?.cancel();
+  result.value = undefined;
+  message.value = "Loading the validator";
+  try {
+    const validator = await loadValidator();
+    if (token !== request) return;
+    const value = Object.fromEntries(fields.map((field, i) => [field.key, field.values[choices.value[i]!]]));
+    const report = validator.validate({ schema: JSON.stringify(slip), value: JSON.stringify(value), formats: false });
+    if (!("result" in report)) throw Error();
+    const print = () => {
+      if (token !== request) return;
+      result.value = report.result;
+      message.value = "";
+      if (visible) play("stamp");
+    };
+    if (!visible || matchMedia("(prefers-reduced-motion: reduce)").matches) return print();
+    const impact = "translateY(31%) rotate(-4deg) scaleY(.96)";
+    slam = tool.value!.animate([{ transform: "translateY(-4%)" }, { transform: impact }], { duration: 125, easing: "ease-in" });
+    slam.onfinish = () => {
+      print();
+      if (visible && token === request) slam = tool.value!.animate([{ transform: impact }, { transform: "translateY(-4%)", offset: .7 }, { transform: "none" }], { duration: 260, easing: "ease-out" });
+    };
+  } catch (error) {
+    if (token === request) message.value = "Could not run the validator: " + String(error);
+  }
+}
+</script>
+
 <template>
-  <svg class="stamp" viewBox="0 0 520 454" fill="none" aria-hidden="true">
-    <defs>
-      <filter id="rough">
-        <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" result="noise"/>
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-      <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
-        <circle cx="2" cy="2" r="1.35" fill="#090909"/>
-      </pattern>
-      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-        <path stroke="#090909" stroke-width="2" d="M1 0v5"/>
-      </pattern>
-      <pattern id="screen" width="12" height="12" patternUnits="userSpaceOnUse">
-        <circle cx="6" cy="6" r="1" fill="#625754"/>
-      </pattern>
-      <radialGradient id="fade">
-        <stop offset=".4" stop-color="white"/>
-        <stop offset="1" stop-color="black"/>
-      </radialGradient>
-      <mask id="field"><ellipse cx="260" cy="228" rx="260" ry="220" fill="url(#fade)"/></mask>
-      <filter id="press" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency=".52" numOctaves="3" seed="11" result="grain"/>
-        <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="print"/>
-        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  13 0 0 0 -3.25"/>
-        <feComposite in="print" operator="in"/>
-      </filter>
-    </defs>
-    <path fill="url(#screen)" mask="url(#field)" d="M0 0h520v454H0z"/>
-    <g stroke="#817973">
-      <path d="M50 78h16m-8-8v16m392-8h16m-8-8v16M50 368h16m-8-8v16m392-8h16m-8-8v16"/>
-      <path stroke-dasharray="3 6" d="M92 217v95m344-121v65M198 282v77"/>
-    </g>
-    <g filter="url(#press)">
-      <g transform="matrix(1 -.29 1 .48 88 350)" fill="#e8324c">
-        <rect x="0" y="0" width="244" height="116" rx="8" stroke="#e8324c" stroke-width="7" fill="none"/>
-        <rect x="8" y="8" width="228" height="100" rx="3" stroke="#e8324c" stroke-width="2" fill="none"/>
-        <path d="M81 21H69Q46 21 46 40V45Q46 52 33 52V64Q46 64 46 71V76Q46 95 69 95H81V82H70Q62 82 62 74V69Q62 60 52 58Q62 56 62 47V42Q62 34 70 34H81Z" id="brace"/>
-        <use href="#brace" transform="translate(244) scale(-1 1)"/>
-        <path d="M82 57L95 46L113 63L150 28L162 39L113 89Z"/>
-      </g>
-      <g transform="rotate(-6 261 187)" stroke-linejoin="round" stroke="#090909">
-        <path d="M88 214L193 262L434 192V220L193 291L88 241Z" fill="#090909" stroke="#e8324c" stroke-width="3"/>
-        <path d="M88 230L193 279L434 208M193 262V291" stroke="#e8324c" stroke-width="3"/>
-        <path d="M90 232L191 279V288L90 240Z" fill="#e8324c"/>
-        <path d="M80 198L192 247L442 174V199L433 211L193 281L83 230Z" fill="#dc1f3a" stroke-width="4"/>
-        <path d="M83 202L191 250V278L84 228Z" fill="url(#dots)"/>
-        <path d="M192 251L440 177V198L432 209L192 278Z" fill="url(#hatch)"/>
-        <path d="M194 254L440 181V194L194 267Z" fill="#090909"/>
-        <path d="M84 220L192 268L438 195M192 248V278" stroke-width="3"/>
-        <path d="M80 198L330 125L442 174L192 247Z" fill="#e8324c" stroke-width="4"/>
-        <path d="M96 199L330 131L427 173L193 241Z" fill="url(#dots)"/>
-        <path d="M94 197L192 241L426 173M87 204L189 249" stroke="#ff776e" stroke-width="2.5"/>
-        <path d="M188 195L286 161L393 165L406 172L290 208L217 213Z" fill="#090909"/>
-        <ellipse cx="260" cy="185" rx="79" ry="28" fill="#090909" stroke="#e8324c" stroke-width="2"/>
-        <path d="M184 183V171Q185 145 260 145Q335 145 336 171V183C330 217 190 217 184 183Z" fill="#e8324c" stroke-width="4"/>
-        <path d="M187 177Q207 197 267 195Q321 193 334 173V184C324 212 197 214 187 183Z" fill="#090909"/>
-        <path d="M201 169C236 145 229 119 207 98C164 59 203 14 260 14C319 14 356 59 313 98C291 119 284 145 319 169C317 194 203 194 201 169Z" fill="#e8324c" stroke-width="5"/>
-        <path d="M208 169C242 141 231 116 210 96C188 74 187 53 215 33C190 60 210 88 233 109C249 124 246 148 230 179L212 174Z" fill="url(#hatch)"/>
-        <path d="M246 182C259 147 257 127 240 105C291 124 342 60 286 21C320 30 348 64 311 96C286 119 281 145 316 168Q307 186 246 182Z" fill="#090909"/>
-        <path d="M207 81C246 119 310 76 292 32C340 85 239 140 207 81Z" fill="url(#dots)"/>
-        <path d="M205 62Q213 30 254 26Q217 39 205 62ZM210 70Q225 38 253 37Q226 51 210 70ZM219 172Q236 152 235 131Q243 155 219 172Z" fill="#ffb09b" stroke="none"/>
-        <path d="M322 69C319 98 277 98 285 141M282 161Q285 172 299 175M192 175Q199 190 236 191" stroke="#e8324c" stroke-width="3"/>
-      </g>
-    </g>
-  </svg>
+  <div class="bench" data-unit>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+          <filter id="grain" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" result="noise"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="5" intercept="-2"/><feFuncG type="linear" slope="5" intercept="-2"/><feFuncB type="linear" slope="5" intercept="-2"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="overlay"/></filter>
+          <filter id="press" x="-6%" y="-8%" width="112%" height="116%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="11" result="grain"/>
+            <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="print"/>
+            <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  13 0 0 0 -3.3"/>
+            <feComposite in="print" operator="in"/>
+          </filter>
+        </defs>
+    </svg>
+    <button class="head" aria-label="Rubber stamp" @click="press">
+      <span ref="tool">
+          <svg ref="model" viewBox="96 4 368 316" aria-hidden="true">
+            <defs>
+              <radialGradient id="lacquer" cx=".28" cy=".18" r=".76">
+                <stop stop-color="#fff"/><stop offset=".12" stop-color="#fff"/><stop offset=".23" stop-color="#bbb"/>
+                <stop offset=".51" stop-color="#5e5e5e"/><stop offset=".72" stop-color="#171717"/><stop offset=".9" stop-color="#060606"/><stop offset="1" stop-color="#646464"/>
+              </radialGradient>
+              <linearGradient id="stem">
+                <stop stop-color="#222"/><stop offset=".18" stop-color="#ddd"/><stop offset=".26" stop-color="#fff"/>
+                <stop offset=".44" stop-color="#777"/><stop offset=".7" stop-color="#080808"/><stop offset=".87" stop-color="#222"/><stop offset="1" stop-color="#999"/>
+              </linearGradient>
+              <linearGradient id="wood" x2=".7" y2=".7">
+                <stop stop-color="#fafafa"/><stop offset=".53" stop-color="#d1d1d1"/><stop offset="1" stop-color="#454545"/>
+              </linearGradient>
+              <pattern id="fibres" width="218" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)">
+                <path d="M0 3Q90 7 218 3M0 5Q74 11 218 5M0 14Q109 7 218 14M2 1H199" stroke="#111" stroke-width=".7" fill="none"/>
+              </pattern>
+            </defs>
+            <g stroke="#111" stroke-linejoin="round" stroke-width="3">
+              <path d="M115 240l99 57 231-62v13l-231 62-99-58z" fill="#fb304a"/>
+              <path d="M112 220l102 59 234-63v19l-234 63-102-59z" fill="#141414" stroke="#aaa" stroke-width="1"/>
+              <path d="M112 233l102 59 234-63" fill="none" stroke="#ec324c" stroke-width="2"/>
+              <path d="M105 204l109 63 241-65v27l-241 65-109-63z" fill="#555"/>
+              <path d="M105 204l109 63v27l-109-63z" fill="#ccc"/>
+              <path d="M105 204l241-65 109 63-241 65z" fill="url(#wood)" stroke="#e5e5e5"/>
+              <path d="M105 204l241-65 109 63-241 65v26l241-64v-27l-241 65z" fill="url(#fibres)" stroke-width="1"/>
+              <path d="M109 212l105 61 238-64M109 225l105 61 238-64" stroke-width="1" fill="none"/>
+              <path d="M122 204l223-59 94 56-224 60z" stroke="#f5f5f5" stroke-width="1" fill="none"/>
+              <path d="M242 226l110-73 70 44-120 33z" fill="#0a0a0a" opacity=".84"/>
+              <ellipse cx="280" cy="203" rx="78" ry="29" fill="#090909" stroke="#ddd" stroke-width="1"/>
+              <path d="M207 198V186h146v12c0 34-146 34-146 0z" fill="url(#stem)"/>
+              <ellipse cx="280" cy="186" rx="73" ry="26" fill="url(#wood)" stroke="#eee" stroke-width="2"/>
+              <path d="M221 184c39-38 19-56 5-77h108c-16 21-34 39 5 77 0 27-118 27-118 0z" fill="url(#stem)"/>
+              <path d="M223 180c16 22 98 22 114 0M230 174c18 16 82 16 100 0M238 160c18 11 66 11 84 0" stroke="#151515" stroke-width="2" fill="none"/>
+              <path d="M230 172c18 16 82 16 100 0" stroke="#ccc" stroke-width="1.5" fill="none"/>
+              <path d="M280 13c-86 0-98 58-66 89 28 27 46 31 66 31s38-4 66-31c32-31 20-89-66-89z" fill="url(#lacquer)" stroke="#999" stroke-width="1.5"/>
+              <path d="M214 72Q213 29 277 23Q226 33 214 72M290 119Q338 111 358 67Q349 113 290 119" fill="white" stroke="none"/>
+              <path d="M218 103Q280 145 342 103" stroke="#777" fill="none" stroke-width="1"/>
+            </g>
+          </svg>
+          <canvas ref="surface" hidden aria-hidden="true"></canvas>
+      </span>
+    </button>
+    <div class="slip paper">
+      <div class="receipt">
+        <span class="barcode"></span>
+        <span v-if="result" class="imprint" :class="{ valid: result.valid }">{{ result.valid ? "Valid" : "Invalid" }}</span>
+      </div>
+      <button v-for="(field, i) in fields" :key="field.key" :class="{ wrong: result?.errors?.some(e => e.instanceLocation === '/' + field.key) }"
+        :aria-pressed="!!choices[i]" @click="change(i)">
+        <span>{{ field.key }}</span>
+        <b>{{ field.values[choices[i]] }} <span aria-hidden="true">⇄</span></b>
+        <span>{{ field.rule }}</span>
+      </button>
+    </div>
+    <button class="primary" @click="press">Check the order</button>
+    <p role="status">
+      <span class="sr" v-if="result">{{ result.valid ? "Valid" : "Invalid" }}. </span>
+      <span v-if="result?.valid">Every rule holds.</span>
+      <span v-else-if="result">Click a red field to fix it, then check again.</span>
+      <span v-else-if="message">{{ message }}</span>
+      <span v-else>Two fields, two rules. Is this order valid?</span>
+    </p>
+  </div>
 </template>

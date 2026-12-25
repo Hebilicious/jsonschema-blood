@@ -1,8 +1,13 @@
 <script setup lang="ts" vapor>
+import { exhibit } from "../src/exhibits/visible.ts";
+import { nextTick, ref, shallowRef } from "vue";
 import Playground from "../src/components/Playground.vue";
 import Stamp from "../src/components/Stamp.vue";
+import Tabs from "../src/components/Tabs.vue";
 import { repository } from "../src/nav.ts";
 import { data } from "../src/home.data.ts";
+import type { Input } from "../src/playground.ts";
+import { useVoice } from "../src/sound.ts";
 
 defineOptions({
   __page: {
@@ -12,58 +17,86 @@ defineOptions({
     headings: [],
   },
 });
+
+const Suite = exhibit("suite", () => import("../src/components/Suite.vue"));
+const Numbers = exhibit("numbers", () => import("../src/components/Numbers.vue"));
+const References = exhibit("references", () => import("../src/components/References.vue"));
+
+const install = ref(0);
+const copy = ref("Copy");
+const play = useVoice();
+const test = shallowRef<Input>();
+async function copyInstall() {
+  const tab = install.value;
+  const code = document.querySelector("#install [aria-hidden=false] code")!;
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    if (tab === install.value) copy.value = "Copied";
+    play("stamp");
+  } catch {
+    if (tab !== install.value) return;
+    document.getSelection()?.selectAllChildren(code);
+    copy.value = "Select text";
+  }
+}
+async function openTest(input: Input) {
+  test.value = input;
+  await nextTick();
+  const editor = document.querySelector<HTMLElement>('#playground textarea[aria-label="Value"]');
+  editor?.focus({ preventScroll: true });
+  editor?.closest("[data-unit]")?.scrollIntoView({ block: "center" });
+}
 </script>
 
 <template>
   <section class="hero">
-    <div>
+    <div class="intro">
       <h1>jsonschema<span class="sr"> for Blood</span></h1>
-      <p>A JSON Schema <mark>Draft 2020-12</mark> validator written in Blood. It passes all 1,300 required tests of the official suite, and <code>regex</code> is its only dependency.</p>
-      <div class="actions">
-        <a class="primary" href="/docs/">Get started <span aria-hidden="true">→</span></a>
-        <a :href="repository">GitHub <span aria-hidden="true">↗</span></a>
-      </div>
+      <p>Check JSON against a schema in <mark>Blood</mark>. Find out which value is wrong and which rule it broke.</p>
+      <small>JSON Schema Draft 2020-12 · 1 dependency · v{{ data.version }}</small>
     </div>
     <Stamp />
-  </section>
-  <section id="playground" class="row">
-    <h2>Try it</h2>
-    <p>This is the package itself, compiled from Blood to WebAssembly. It runs in your browser, and what you type stays there.</p>
-    <Playground />
-  </section>
-  <section class="row">
-    <h2>Install</h2>
-    <div>
-      <p>Add the dependency to <code>package.blood</code>, then run <code>blood pkg lock &amp;&amp; blood pkg fetch</code>.</p>
-      <div v-html="data.install"></div>
+    <div class="install" data-unit>
+      <div class="tools">
+        <Tabs id="install" name="Install" v-model="install" :labels="['package.blood', 'Terminal']" @choose="copy = 'Copy'" />
+        <button class="secondary" aria-live="polite" @click="copyInstall">{{ copy }}</button>
+      </div>
+      <div id="install" role="tabpanel" :aria-labelledby="'install-' + install">
+        <div v-for="(code, i) in data.install" :key="i" :aria-hidden="i !== install" v-html="code"></div>
+      </div>
+      <a href="/docs/">Get started →</a>
     </div>
   </section>
-  <section class="row">
-    <h2>Validate an order</h2>
-    <div>
-      <p><code>validate</code> checks the whole value and returns every error it finds, each with a JSON Pointer to the value that failed.</p>
-      <div v-html="data.example"></div>
-      <p>It prints</p>
-      <div class="output" v-html="data.output"></div>
+  <section id="playground">
+    <div class="heading">
+      <h2>Playground</h2>
+      <p>Edit the schema or value. Validated live by <a :href="repository + '/blob/main/site/playground/wasm/playground.blood'">Blood&nbsp;(WebAssembly)&nbsp;↗</a>.</p>
+      <a href="/docs/validation/">Validation →</a>
     </div>
+    <Playground :test="test" />
   </section>
-  <section class="row">
-    <h2>Test results</h2>
-    <div>
-      <dl>
-        <div><dt>1,300 / 1,300</dt><dd>required Draft 2020-12 tests, from all 46 files</dd></div>
-        <div><dt>661 / 661</dt><dd>optional format tests, for the 14 formats it implements</dd></div>
-        <div><dt>1</dt><dd>dependency, <code>regex</code> from the Blood package set</dd></div>
-      </dl>
-      <p>CI runs both suites on every pull request. <a href="/docs/compliance/">What is covered, and what is not</a></p>
+  <section id="numbers">
+    <div class="heading">
+      <h2>Prices stay exact</h2>
+      <p>JavaScript stores 19.99 as a float, which is slightly off. jsonschema compares the decimal digits.</p>
+      <a href="/docs/compliance/#numbers">Numbers →</a>
     </div>
+    <Numbers />
   </section>
-  <section class="row">
-    <h2>Decimal numbers stay decimal</h2>
-    <p>Numbers are compared digit by digit, never as floats. <code>19.99</code> is a multiple of <code>0.01</code>, and <code>9007199254740993</code> is greater than <code>9007199254740992</code>.</p>
+  <section id="references">
+    <div class="heading">
+      <h2>Schemas can share rules</h2>
+      <p>An order refers to a customer, and a customer to an address. The error shows the path it took.</p>
+      <a href="/docs/registry/">Registry →</a>
+    </div>
+    <References />
   </section>
-  <section class="row">
-    <h2>Bad input returns an error</h2>
-    <p>A malformed schema fails to compile with a <code>SchemaError</code> that points at the keyword. A reference cycle fails validation, and the program keeps running.</p>
+  <section id="suite">
+    <div class="heading">
+      <h2>Every required test passes</h2>
+      <p>Official Draft 2020-12 test suite, validated in-browser by Blood (WebAssembly). <a href="/docs/formats/">14 of 19 formats checked →</a></p>
+      <a href="/docs/compliance/">Compliance →</a>
+    </div>
+    <Suite @open="openTest" />
   </section>
 </template>

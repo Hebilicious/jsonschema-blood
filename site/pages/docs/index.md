@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Add jsonschema to a Blood package, compile a schema and check a value against it.
+description: Add jsonschema to a Blood package, compile a schema, and check a value against it.
 ---
 
 # Getting started
@@ -24,37 +24,36 @@ Then lock the version and fetch it:
 blood pkg lock && blood pkg fetch
 ```
 
-This also fetches `regex` from the Blood package set, the only package `jsonschema` depends on. CI builds and tests the package with Blood 0.0.21.
+This also fetches `regex`, the only dependency. CI builds and tests the package with Blood 0.0.21.
 
 ## Check a value
 
 A schema and the values you check are both `std.json.Value`. Compile the schema once, then use it for as many values as you like.
 
 ```blood
-let raw = std.json.Value.parse(r##"{
+let schema = std.json.Value.parse(r##"{
     "type": "object",
-    "required": ["id", "tags"],
+    "required": ["sku", "price"],
     "properties": {
-        "id": { "type": "integer", "minimum": 1 },
-        "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
-    },
-    "additionalProperties": false
+        "sku": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]+$" },
+        "price": { "type": "number", "multipleOf": 0.01 }
+    }
 }"##)?
-let schema = jsonschema.Schema.compile(raw)?
+let compiled = jsonschema.Schema.compile(schema)?
 
-let post = std.json.Value.parse(r##"{ "id": 42, "tags": ["blood", "json"] }"##)?
-assert schema.is_valid(post)
+let order = std.json.Value.parse(r##"{ "sku": "ABC-7", "price": 19.99 }"##)?
+assert compiled.is_valid(order)
 ```
 
-Write schemas as raw strings, `r##"..."##`. In a plain Blood string, `$` has to be written `$$`, which gets tedious with `$ref` and `$defs`.
+Write schemas as raw strings, `r##"..."##`. A plain Blood string needs `$$` for each `$`.
 
 ## Find out what is wrong
 
-`is_valid` answers yes or no. `validate` gives you the errors:
+`is_valid` returns a `bool`. `validate` returns the errors:
 
 ```blood
-let draft = std.json.Value.parse(r##"{ "id": 0, "tags": ["a", "a"], "x": 1 }"##)?
-let result = schema.validate(draft)
+let bad = std.json.Value.parse(r##"{ "sku": "abc-7", "price": 19.999 }"##)?
+let result = compiled.validate(bad)
 
 for e in result.errors {
     std.sys.Stdio.eprintln(e.format())
@@ -62,11 +61,8 @@ for e in result.errors {
 ```
 
 ```text
-/id (minimum): number is less than minimum
-/tags (uniqueItems): array contains duplicate items
-/x (false): value rejected by false schema
+/price (multipleOf): number is not a multiple of divisor
+/sku (pattern): string does not match pattern ^[A-Z]{3}-[0-9]+$
 ```
 
-The last error comes from `"additionalProperties": false`: the value of an unexpected property is checked against the schema `false`, which rejects everything.
-
-[Validation and output](/docs/validation/) describes the error fields and the JSON output.
+Each line gives the place in the value, the rule it broke, and why. [Validation and output](/docs/validation/) has the details.

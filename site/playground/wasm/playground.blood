@@ -22,22 +22,48 @@ priv fn parse(input: str, bytes: [u8]) -> std.json.Value fails { SyntaxError } {
     }
 }
 
-priv fn report(schema: [u8], instance: [u8], formats: bool) -> str {
-    try {
-        let raw = parse("schema", schema)?
-        let value = parse("value", instance)?
-        let compiled = jsonschema.Schema.compile_with(raw, jsonschema.CompileOptions { format_assertion: formats })?
-        "{\"result\":${compiled.validate(value).to_basic_json()}}"
+/// `documents` is a JSON object of the schemas that `$ref` can reach, by URI.
+priv fn compile(schema: [u8], documents: [u8], formats: bool) -> jsonschema.Schema fails { SyntaxError, jsonschema.SchemaError } {
+    let raw = parse("schema", schema)?
+    let registry = jsonschema.Registry.new()
+    if parse("documents", documents)? is .Object { keys, values } {
+        for i in 0..keys.len() {
+            registry.add(keys.get(i), values.get(i))
+        }
+    }
+    jsonschema.Schema.compile_with(raw, jsonschema.CompileOptions { registry: .Some(registry), format_assertion: formats })?
+}
+
+priv fn validate_one(schema: [u8], value: [u8], documents: [u8], formats: bool) -> str fails { SyntaxError, jsonschema.SchemaError } {
+    let compiled = compile(schema, documents, formats)?
+    "{\"result\":${compiled.validate(parse("value", value)?).to_basic_json()}}"
+}
+
+priv fn validate_each(schema: [u8], values: [u8], documents: [u8], formats: bool) -> str fails { SyntaxError, jsonschema.SchemaError } {
+    let compiled = compile(schema, documents, formats)?
+    let verdicts: Vec<bool> = []
+    if parse("value", values)? is .List { items } {
+        for i in 0..items.len() {
+            verdicts.push(compiled.is_valid(items.get(i)))
+        }
+    }
+    "{\"verdicts\":${std.json.encode(verdicts)}}"
+}
+
+/// Writes the report on `value` into `out` and returns its full length. When that is longer than `out`, call again with
+/// more room. With `each` set, `value` is a list, and the report has one verdict for each item.
+@export("playground_validate")
+pub fn validate(schema: [u8], value: [u8], documents: [u8], formats: u32, each: u32, mut out: [u8]) -> u32 {
+    let text = try {
+        if each != 0u32 {
+            validate_each(schema, value, documents, formats != 0u32)?
+        } else {
+            validate_one(schema, value, documents, formats != 0u32)?
+        }
     } catch {
         SyntaxError { input, at, expected } => "{\"syntax\":${std.json.encode(SyntaxError { input, at, expected })}}",
         jsonschema.SchemaError { path, message } => "{\"schemaError\":${std.json.encode(CompileError { path, message })}}",
     }
-}
-
-/// Writes the report into `out` and returns its full length. When that is longer than `out`, call again with more room.
-@export("playground_validate")
-pub fn validate(schema: [u8], instance: [u8], formats: u32, mut out: [u8]) -> u32 {
-    let text = report(schema, instance, formats != 0u32)
     for i in 0..std.num.min<u64>(text.len(), out.len()) {
         out[i] = text.byte(i)
     }

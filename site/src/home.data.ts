@@ -1,37 +1,57 @@
+import { readFile } from "node:fs/promises";
 import { defineLoader } from "vaporpress/data";
 import { highlight } from "./highlight.ts";
 import { version } from "./version.ts";
+import { createValidator, type Input } from "./playground.ts";
+import type { Suite } from "./suite.ts";
+import { address, customer, measurement, order } from "./exhibits/inputs.ts";
 
 const install = `Dep { name: "jsonschema", source: .Git {
     url: "https://github.com/Hebilicious/jsonschema-blood.git",
     tag: "v${version}",
 } }`;
-
-const example = `let raw = std.json.Value.parse(r##"{
-    "type": "object",
-    "required": ["sku", "price"],
-    "properties": {
-        "sku": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]+$" },
-        "price": { "type": "number", "multipleOf": 0.01 }
-    }
-}"##)?
-let schema = jsonschema.Schema.compile(raw)?
-
-let order = std.json.Value.parse(r##"{ "sku": "abc-7", "price": 19.999 }"##)?
-let result = schema.validate(order)
-
-for e in result.errors {
-    std.sys.Stdio.eprintln(e.format())
-}`;
-
-const output = `/price (multipleOf): number is not a multiple of divisor
-/sku (pattern): string does not match pattern ^[A-Z]{3}-[0-9]+$`;
+const commands = "blood pkg lock && blood pkg fetch";
+const registry = `let reg = jsonschema.Registry.new()
+reg.add("${customer}", customer)
+reg.add("${address}", address)
+let compiled = jsonschema.Schema.compile_with(order, jsonschema.CompileOptions { registry: .Some(reg) })?`;
+const snippet = (compile: string) => highlight(`let compiled = jsonschema.Schema.${compile}?
+let result = compiled.validate(value)`, "blood");
 
 export default defineLoader({
-  watch: ["./highlight.ts", "../../package.blood"],
-  load: () => ({
-    install: highlight(install, "blood"),
-    example: highlight(example, "blood"),
-    output: highlight(output, "text"),
-  }),
+  watch: ["./highlight.ts", "./exhibits/inputs.ts", "../../package.blood", "../playground/playground.wasm", "../playground/suite.json"],
+  load: async () => {
+    const wasm = await readFile(new URL("../playground/playground.wasm", import.meta.url));
+    const { validate, validateEach } = createValidator(await WebAssembly.compile(wasm));
+    const suite: Suite = JSON.parse(await readFile(new URL("../playground/suite.json", import.meta.url), "utf8"));
+    const sheets = [false, true].map(formats => {
+      const groups = suite.groups.filter(g => g.formats === formats);
+      const files = new Map<string, number>();
+      for (const group of groups) {
+        files.set(group.file, (files.get(group.file) ?? 0) + group.tests.length);
+        const results = validateEach({
+          schema: group.schema, value: `[${group.values.join()}]`, formats,
+          documents: group.schema.includes("localhost:1234") ? suite.documents : undefined,
+        });
+        if (group.tests.some((test, i) => test.valid !== results[i])) throw Error(group.file + ": " + group.name);
+      }
+      const group = groups[0]!;
+      const input: Input = { schema: group.schema, value: group.values[0]!, formats };
+      return {
+        files: [...files.values()],
+        total: [...files.values()].reduce((a, b) => a + b, 0),
+        first: { file: group.file, group: group.name, test: group.tests[0]!, input, report: validate(input) },
+      };
+    });
+    return {
+      install: [highlight(install, "blood"), highlight(commands, "sh")],
+      version,
+      simple: snippet("compile(schema)"),
+      strict: snippet("compile_with(schema, jsonschema.CompileOptions { format_assertion: true })"),
+      registry: highlight(registry, "blood"),
+      sheets,
+      price: validate(measurement(false, 20)),
+      order: validate(order(2)),
+    };
+  },
 });
