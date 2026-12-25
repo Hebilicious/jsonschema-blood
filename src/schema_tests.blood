@@ -564,4 +564,24 @@ test "internationalized formats, NFC normalization, bidi, and uri-template edge 
     assert !re.is_valid(std.json.Value.Str { value: r#"(?<\uD800>x)"# })
     assert !re.is_valid(std.json.Value.Str { value: "a{10000000000001,10000000000000}" })
     assert re.is_valid(std.json.Value.Str { value: "a{10000000000000,10000000000001}" })
+
+    let reg = Registry.new()
+    reg.add(
+        "https://example.com/meta-format-assertion.json",
+        parse_val("{\"$$id\": \"https://example.com/meta-format-assertion.json\", \"$$vocabulary\": {\"https://json-schema.org/draft/2020-12/vocab/core\": true, \"https://json-schema.org/draft/2020-12/vocab/format-assertion\": true}}")?,
+    )
+    let strict_schema = parse_val("{\"$$schema\": \"https://example.com/meta-format-assertion.json\", \"format\": \"custom-unknown\"}")?
+    let strict_err: Option<SchemaError> = try {
+        let _ = Schema.compile_with(
+            strict_schema,
+            CompileOptions { registry: .Some(reg), format_assertion: false },
+        )?
+        .None
+    } catch {
+        SchemaError { path, message } => .Some(SchemaError { path, message }),
+    }
+    assert strict_err is .Some(_)
+    if strict_err is .Some(se) {
+        assert se.path == "/format"
+    }
 }

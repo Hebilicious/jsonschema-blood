@@ -1,5 +1,27 @@
 namespace jsonschema
 
+priv fn is_known_format(fmt: str) -> bool {
+    fmt == "date-time"
+        || fmt == "date"
+        || fmt == "time"
+        || fmt == "duration"
+        || fmt == "email"
+        || fmt == "idn-email"
+        || fmt == "hostname"
+        || fmt == "idn-hostname"
+        || fmt == "ipv4"
+        || fmt == "ipv6"
+        || fmt == "uri"
+        || fmt == "uri-reference"
+        || fmt == "iri"
+        || fmt == "iri-reference"
+        || fmt == "uri-template"
+        || fmt == "uuid"
+        || fmt == "json-pointer"
+        || fmt == "relative-json-pointer"
+        || fmt == "regex"
+}
+
 priv fn check_format(fmt: str, value: str) -> bool {
     if fmt == "date-time" { return is_valid_date_time(value) }
     if fmt == "date" { return is_valid_date(value) }

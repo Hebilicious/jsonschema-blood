@@ -1,25 +1,80 @@
 @import "@fontsource/anton/latin-400.css";
-@import "@fontsource/ibm-plex-mono/latin-400.css";
-@import "@fontsource/ibm-plex-mono/latin-600.css";
 
 @font-face {
+  font-family: "OpenMono Kinky";
+  src: url("./fonts/openmono-kinky-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenMono Kinky";
+  src: url("./fonts/openmono-kinky-400i.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenMono Kinky";
+  src: url("./fonts/openmono-brand-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenMono Kinky";
+  src: url("./fonts/openmono-brand-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenMono Cond";
+  src: url("./fonts/openmono-cond-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenMono Kinky Fallback";
+  src: local("Menlo"), local("Consolas"), local("DejaVu Sans Mono"), local("Courier New");
+  size-adjust: 99.66%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "OpenMono Cond Fallback";
+  src: local("Menlo"), local("Consolas"), local("Courier New");
+  size-adjust: 87.2%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
   font-family: "Anton fallback";
-  src: local("Arial"), local("Liberation Sans");
-  size-adjust: 92.5%;
-  ascent-override: 127.1%;
-  descent-override: 35.6%;
+  src: local("Impact"), local("Haettenschweiler"), local("Arial Narrow Bold");
+  size-adjust: 98.9%;
+  ascent-override: 98%;
+  descent-override: 18%;
+  line-gap-override: 0%;
 }
 
 :root {
+  --bs-text: "OpenMono Kinky", "OpenMono Kinky Fallback", ui-monospace, "SF Mono", Menlo, monospace;
+  --bs-head: "OpenMono Cond", "OpenMono Cond Fallback", var(--bs-text);
   --paper: var(--palette-ink-100);
   --ash: var(--palette-ink-400);
   --ground: var(--palette-ink-900);
   --rule: 1px solid var(--palette-ink-700);
-  --accent: var(--palette-blood-300);
+  --accent: var(--palette-blood-500);
+  --accent-hover: var(--palette-blood-400);
+  --accent-active: var(--palette-blood-200);
+  --accent-text: var(--palette-blood-300);
   --small: var(--typography_fluid-text-s);
   --code-background: var(--palette-ink-800);
   --code-foreground: var(--paper);
-  --code-token-keyword: var(--accent);
+  --code-token-keyword: var(--accent-text);
   --code-token-string: #e7c391;
   --code-token-comment: var(--ash);
   --code-token-constant: #f0cead;
@@ -27,7 +82,7 @@
   --code-token-parameter: var(--palette-ink-200);
   --code-token-punctuation: var(--ash);
   --code-token-string-expression: var(--code-token-string);
-  --code-token-link: var(--accent);
+  --code-token-link: var(--accent-text);
   --size: clamp(14px, min(1.12vw, 2.1svh), 24px);
   --mono: clamp(12px, min(1.05vw, 1.9svh), 22px);
   --gap: clamp(14px, 2.5svh, 48px);
@@ -35,7 +90,29 @@
   color-scheme: dark;
   background: var(--ground);
   color: var(--palette-ink-200);
-  font: var(--typography_fluid-text-m)/1.75 "IBM Plex Mono", monospace;
+  font: var(--typography_fluid-text-m)/1.7 var(--bs-text);
+}
+
+.bs-ink-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bs-ink-grain {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: .24;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='4'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='4' intercept='-1.1'/><feFuncG type='linear' slope='4' intercept='-1.1'/><feFuncB type='linear' slope='4' intercept='-1.1'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>") 0 0 / 260px 260px;
+  inset: 0;
+}
+.bs-ink-paper {
+  mix-blend-mode: screen;
+  opacity: .025;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='9'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='-4' intercept='2.6'/><feFuncG type='linear' slope='-4' intercept='2.6'/><feFuncB type='linear' slope='-4' intercept='2.6'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
 }
 
 * { box-sizing: border-box; }
@@ -46,9 +123,10 @@ body {
 }
 h1, h2, h3, p, pre, dl, dd { margin: 0; }
 h1, h2, h3, dt, strong { color: var(--paper); }
-h1, h2, dt { font: 400 1.5rem/1.25 Anton, sans-serif; }
+h1 { font: 400 1.5rem/1.25 Anton, "Anton fallback", sans-serif; }
+h2, dt { font: 500 1.5rem/1.25 var(--bs-head); letter-spacing: .04em; }
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-underline-offset: .2em;
   text-decoration-thickness: 1px;
 }
@@ -64,7 +142,7 @@ button {
 button:hover { color: var(--paper); }
 :focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
 main:focus { outline: none; }
-::selection { color: var(--ground); background: var(--palette-blood-200); }
+::selection { color: var(--ground); background: var(--accent); }
 .sr, .skip:not(:focus) {
   position: absolute;
   width: 1px;
@@ -129,7 +207,8 @@ header nav a:hover, [aria-current], footer a:hover, .sound[aria-pressed="true"] 
   width: .4em;
   height: .8em;
   transform: skew(-13deg);
-  background: var(--palette-blood-500);
+  background: var(--accent);
+  filter: url(#bs-stamp-ink);
   margin-right: .5em;
 }
 
@@ -298,14 +377,31 @@ section a:hover { text-decoration: underline; }
 [role=tab][aria-selected=true] { color: var(--ground); background: var(--paper); border-color: var(--paper); }
 [role=tab]:hover, .secondary:hover, .pages button:hover { color: var(--ground); background: var(--accent); }
 .primary {
-  color: #090909;
-  background: #ff405b;
-  padding: .8em 1.8em;
-  font-weight: 600;
-  box-shadow: 0 4px #8a122b;
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  color: #0a0a0a;
+  background: none;
+  padding: .75em 1.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
 }
-.primary:hover { background: #ff7183; color: var(--ground); }
-.primary:active { transform: translateY(3px); }
+.primary::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--accent);
+  filter: url(#bs-stamp-ink);
+  border-radius: 2px;
+  pointer-events: none;
+  transition: background-color .15s;
+}
+.primary:hover { color: #0a0a0a; }
+.primary:hover::before, .primary:focus-visible::before { background: var(--accent-hover); }
+.primary:active { transform: translateY(1px); }
+.primary:active::before { background: var(--accent-active); transition: none; }
 .hero {
   grid-template-columns: minmax(0, 1fr) 46%;
   gap: calc(var(--gap) * 1.6) 5%;
@@ -314,16 +410,69 @@ section a:hover { text-decoration: underline; }
 }
 .intro { align-self: end; }
 .hero h1 { font-family: Anton, "Anton fallback", sans-serif; white-space: nowrap; font-size: min(9.1vw, 18svh, 230px); letter-spacing: -.03em; line-height: 1.26; }
-.intro p { font-size: 1.14em; max-width: 51ch; margin: 1.2em 0 .7em; text-wrap: pretty; }
+.intro p { font-size: 1.14em; line-height: 1.65; max-width: 51ch; margin: 1.2em 0 .7em; text-wrap: pretty; color: #fff; }
 .intro small { font-size: var(--mono); color: var(--ash); }
-mark, .hit { color: var(--ground) !important; background: linear-gradient(var(--accent) 0 0) center / 100% min(1lh, 100%) no-repeat; font-weight: 600; }
-mark { padding-inline: .18em; }
+mark, .bs-stamp {
+  --bs-stamp-ink: url(#bs-stamp-ink);
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+  isolation: isolate;
+  min-height: 0;
+  line-height: 1.28;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0 calc(.5ch - .04em) 0 .5ch;
+  font-style: normal;
+  font-weight: 700;
+  color: #0a0a0a !important;
+  background: none;
+}
+mark:nth-of-type(4n+2), .bs-stamp:nth-of-type(4n+2) { --bs-stamp-ink: url(#bs-stamp-ink-2); }
+mark:nth-of-type(4n+3), .bs-stamp:nth-of-type(4n+3) { --bs-stamp-ink: url(#bs-stamp-ink-3); }
+mark:nth-of-type(4n+4), .bs-stamp:nth-of-type(4n+4) { --bs-stamp-ink: url(#bs-stamp-ink-4); }
+mark::before, .bs-stamp::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px 0;
+  background: var(--accent);
+  filter: var(--bs-stamp-ink);
+  border-radius: 2px;
+  pointer-events: none;
+  transition: background-color .15s;
+}
+a.bs-stamp { cursor: pointer; }
+a.bs-stamp:hover, a.bs-stamp:focus-visible { text-decoration: none; color: #0a0a0a !important; }
+a.bs-stamp:hover::before, a.bs-stamp:focus-visible::before { background: var(--accent-hover); }
+a.bs-stamp:active { top: 1px; }
+a.bs-stamp:active::before { background: var(--accent-active); transition: none; }
+.hit {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  color: #0a0a0a !important;
+  font-weight: 700;
+  background: none;
+}
+.hit::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -.05em -.2ch;
+  background: var(--accent);
+  filter: url(#bs-stamp-ink-4);
+  border-radius: 2px;
+  pointer-events: none;
+}
 .install { align-self: start; }
 .install .secondary { min-width: 12ch; }
 .install #install, .blood { display: grid; grid-template-columns: minmax(0,1fr); }
 .install #install > div, .blood > div { grid-area: 1 / 1; }
 .install #install [aria-hidden=true], .blood [aria-hidden=true] { visibility: hidden; }
-section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .85em 1em; border: none; overflow-wrap: anywhere; }
+section pre.shiki { font: var(--mono)/1.5 var(--bs-text); padding: .85em 1em; border: none; overflow-wrap: anywhere; }
 .install #install { margin: .7em 0; background: var(--code-background); align-items: center; }
 .install #install pre.shiki { font-size: clamp(12px, .965vw, 22px); }
 .install a { gap: .7em; font-size: 1.1em; }
@@ -400,7 +549,7 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
 }
 .slip button:last-child { border-bottom: 3px double #797367; }
 .slip b, .cards b { color: #171513; justify-self: start; padding: .2em .6em; border: 1px solid; box-shadow: 1px 2px; font-weight: 600; white-space: nowrap; }
-.slip b { min-width: 10.5ch; display: flex; justify-content: space-between; background: #f9f6ed; }
+.slip b { min-width: 11.2ch; display: flex; justify-content: space-between; gap: .4ch; background: #f9f6ed; }
 .slip button > span:last-child { font-weight: 400; color: #2f2926; }
 .wrong b { color: #a00021; text-decoration: line-through 2px; }
 .slip button:hover { color: inherit; }
@@ -428,7 +577,7 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
 .editors label:has([aria-invalid=true]) > span:first-child { color: var(--accent); }
 .editor { height: 12.7lh; line-height: 1.34; overflow: auto; }
 .editors label:nth-child(2) .editor { height: 8.7lh; }
-.hint { text-wrap: balance; align-self: end; margin: 0 1.2em .8em; height: 3lh; color: #ff9992; }
+.hint { text-wrap: balance; align-self: end; margin: 0 1.2em .8em; height: 3lh; color: var(--accent-text); }
 .layers { position: relative; min-height: 100%; }
 .layers :is(pre, textarea) { margin: 0; padding: 0 1.2em; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .imported .editor { container-type: inline-size; }
@@ -450,8 +599,8 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   caret-color: var(--accent);
 }
 .layers textarea:focus { outline: none; }
-.layers textarea::selection { color: transparent; background: #e8324c65; }
-.layers .key { color: var(--accent); }
+.layers textarea::selection { color: transparent; background: #dc1f3a65; }
+.layers .key { color: var(--accent-text); }
 .layers .string { color: var(--code-token-string); }
 .layers :is(.number, .literal) { color: var(--paper); font-weight: 600; }
 .layers .punctuation { color: var(--ash); }
@@ -598,7 +747,7 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   .cards button:nth-child(2) { transform: rotate(1deg); }
   .cards strong { grid-row: span 2; border-bottom: 0; border-right: 1px solid; padding-bottom: 0; font-size: 1.8em; }
   .cards button::after, .cards button svg, .thread { display: none; }
-  .cards button + button::after { display: block; width: .45em; height: 2em; inset: -1.55em auto auto 15%; background: #d31c38; }
+  .cards button + button::after { display: block; width: .45em; height: 2em; inset: -1.55em auto auto 15%; background: var(--accent); }
   .route { display: flex; flex-direction: column; gap: .9em; height: 6.5lh; }
   .route span:last-child { align-self: start; }
   .testing .tools { position: static; }
@@ -674,7 +823,7 @@ section pre.shiki { font: var(--mono)/1.5 "IBM Plex Mono", monospace; padding: .
   .caliper text { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .head:hover span, .primary:active { transform: none; }
+  .head:hover span, .primary:active, .primary::before, mark::before, .bs-stamp::before { transform: none; transition: none; }
 }
 
 .page-end { margin-top: var(--spacing-gap-xl); }

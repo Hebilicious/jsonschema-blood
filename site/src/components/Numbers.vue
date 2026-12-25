@@ -72,10 +72,10 @@ watch(step, n => play("tick", n));
               <rect x="48" y="159" width="22" height="15" fill="url(#knurl)"/>
             </g>
           </g>
-          <path :d="`M64 211H${jaw-3} M${jaw} 15V226`" stroke="#ff4059" stroke-width="1.7" stroke-dasharray="3 3"/>
-          <path :transform="`translate(${jaw} 0)`" d="M-9 69H9L0 86zM-8 130H8L0 117zM-5 211l-9-5v10z" fill="#fc304c"/>
+          <path :d="`M64 211H${jaw-3} M${jaw} 15V226`" stroke="#dc1f3a" stroke-width="1.7" stroke-dasharray="3 3"/>
+          <path :transform="`translate(${jaw} 0)`" d="M-9 69H9L0 86zM-8 130H8L0 117zM-5 211l-9-5v10z" fill="#dc1f3a"/>
           <g :transform="`translate(${jaw} 48)`">
-            <rect x="-34" y="-18" width="68" height="36" rx="4" fill="#ff566b" stroke="#090909" stroke-width="2"/>
+            <rect x="-34" y="-18" width="68" height="36" rx="4" fill="#dc1f3a" stroke="#0a0a0a" stroke-width="2"/>
             <path d="M-5-10v20M0-10v20M5-10v20M-15-6l-6 6 6 6M15-6l6 6-6 6" fill="none" stroke="#090909" stroke-width="3"/>
           </g>
         </svg>

@@ -65,7 +65,7 @@ for e in result.errors {
 
 ## Other documents and `format`
 
-`$ref` never reads the network. Put the documents it can reach in a `Registry`. `format` is checked only when you turn it on, as Draft 2020-12 specifies.
+`$ref` never reads the network. Put the documents it can reach in a `Registry`. `format` is checked when you set `format_assertion: true` or compile with a registered custom metaschema declaring the `format-assertion` vocabulary (which also rejects unknown formats at compile time per Draft 2020-12 §7.2.3).
 
 ```blood
 let customer = std.json.Value.parse(r##"{ "properties": { "email": { "format": "email" } } }"##)?

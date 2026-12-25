@@ -33,4 +33,4 @@ In `time` and `date-time`, a leap second is valid only at 23:59:60 UTC. `hostnam
 
 ## Unknown formats
 
-All 19 formats defined by Draft 2020-12 are checked when `format_assertion` is `true` or when a custom metaschema declares the `format-assertion` vocabulary. Unknown format names pass without failing validation in `jsonschema` (including when the `format-assertion` vocabulary is declared, where Draft 2020-12 §7.2.3 specifies failing on unknown formats).
+All 19 formats defined by Draft 2020-12 are checked when `format_assertion` is `true` or when a custom metaschema registered in a `Registry` declares the `format-assertion` vocabulary. With the default metaschema (`format-annotation`), unknown format names pass even when `format_assertion` is `true`. When a schema compiles via `Schema.compile_with` against a registered custom metaschema declaring `https://json-schema.org/draft/2020-12/vocab/format-assertion`, compilation fails with a `SchemaError` at `/format` on unknown format names, as Draft 2020-12 §7.2.3 requires.

@@ -37,6 +37,7 @@ priv struct VocabFlags {
     unevaluated: bool,
     validation: bool,
     format_assertion: bool,
+    strict_unknown_format: bool,
 }
 
 priv struct CompiledObject {
@@ -126,6 +127,7 @@ priv fn default_vocab(format_assertion: bool) -> VocabFlags {
         unevaluated: true,
         validation: true,
         format_assertion,
+        strict_unknown_format: false,
     }
 }
 
@@ -251,6 +253,7 @@ priv fn resolve_vocab_from_schema_uri(
     let unevaluated = false
     let validation = false
     let format_assertion = c.default_format_assertion
+    let strict_unknown_format = false
 
     for key in sorted_obj_keys(vm) {
         let .Some(flag_view) = vm.get_view(key) else { continue }
@@ -274,6 +277,7 @@ priv fn resolve_vocab_from_schema_uri(
             continue
         } else if key == "https://json-schema.org/draft/2020-12/vocab/format-assertion" {
             format_assertion = true
+            strict_unknown_format = true
         } else if required {
             fail SchemaError {
                 path: append_pointer(schema_pointer, "$$schema"),
@@ -287,6 +291,7 @@ priv fn resolve_vocab_from_schema_uri(
         unevaluated,
         validation,
         format_assertion,
+        strict_unknown_format,
     }
 }
 
@@ -613,6 +618,12 @@ priv fn compile_node(
                 if m.get_view("format") is .Some(fv) {
                     let owned_f = fv.to_owned()
                     if owned_f is .Str { value: fmt } {
+                        if vocab.strict_unknown_format && !is_known_format(fmt) {
+                            fail SchemaError {
+                                path: append_pointer(schema_pointer, "format"),
+                                message: "unknown format: ${fmt}",
+                            }
+                        }
                         obj.format_name = .Some(fmt)
                     } else {
                         fail SchemaError { path: append_pointer(schema_pointer, "format"), message: "format must be a string" }
