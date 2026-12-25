@@ -25,7 +25,7 @@ tasks:
     description: "Compile the validator in src/ to WebAssembly for the playground of the homepage. Clang and the linker come from the WASI SDK."
     script: >-
       cd playground
-      && rm -rf jsonschema && mkdir jsonschema && cp -r ../../package.blood ../../src jsonschema/
+      && rm -rf jsonschema && mkdir jsonschema && sed '/^[[:space:]]*toolchain:/d' ../../package.blood > jsonschema/package.blood && cp -r ../../src jsonschema/
       && blood pkg fetch
       && export BLOOD_CC="$(proto bin --reporter text wasi-sdk)" BLOOD_WASM_LD="$PWD/wasm-ld.sh"
       && blood --db .blood build playground.validate --release --opt s --emit cdylib --target wasm32-unknown-unknown -o playground.wasm
