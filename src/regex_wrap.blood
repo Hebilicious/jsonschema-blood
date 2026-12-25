@@ -239,34 +239,66 @@ priv fn ecma_parse_unicode_property(mut p: EcmaRegexParser, escape_start: u64) -
     }
 }
 
+priv fn is_ecma_id_start(cp: u32) -> bool {
+    if cp < 0x80u32 {
+        let b = cp.to_u8()
+        return is_ascii_alpha(b) || b == 95u8 || b == 36u8
+    }
+    regex.ucd.in_script("ID_Start", cp)
+}
+
+priv fn is_ecma_id_part(cp: u32) -> bool {
+    if cp < 0x80u32 {
+        let b = cp.to_u8()
+        return is_ascii_alpha(b) || is_ascii_digit(b) || b == 95u8 || b == 36u8
+    }
+    cp == 0x200Cu32 || cp == 0x200Du32 || regex.ucd.in_script("ID_Continue", cp)
+}
+
+priv fn push_utf8_scalar(mut out: std.bytes.Bytes, cp: u32) {
+    if cp < 0x80u32 {
+        out.push_byte(cp.to_u8())
+    } else if cp < 0x800u32 {
+        out.push_byte((0xC0u32 | (cp >> 6u32)).to_u8())
+        out.push_byte((0x80u32 | (cp & 0x3Fu32)).to_u8())
+    } else if cp < 0x10000u32 {
+        out.push_byte((0xE0u32 | (cp >> 12u32)).to_u8())
+        out.push_byte((0x80u32 | ((cp >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (cp & 0x3Fu32)).to_u8())
+    } else {
+        out.push_byte((0xF0u32 | (cp >> 18u32)).to_u8())
+        out.push_byte((0x80u32 | ((cp >> 12u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | ((cp >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (cp & 0x3Fu32)).to_u8())
+    }
+}
+
 priv fn ecma_parse_group_name(mut p: EcmaRegexParser) -> Option<str> {
-    let start = p.pos
+    let out = std.bytes.Bytes.new()
     let first = true
     while p.pos < p.n && p.s.byte(p.pos) != 62u8 {
         let b = p.s.byte(p.pos)
-        if b < 0x80u8 {
-            let ok = if first {
-                is_ascii_alpha(b) || b == 95u8 || b == 36u8
-            } else {
-                is_ascii_alpha(b) || is_ascii_digit(b) || b == 95u8 || b == 36u8
-            }
-            if !ok { return .None }
+        let cp = if b == 92u8 {
             p.pos = p.pos + 1u64
+            if p.pos >= p.n || p.s.byte(p.pos) != 117u8 { return .None }
+            p.pos = p.pos + 1u64
+            let .Some(decoded) = ecma_parse_unicode_escape(mut p) else { return .None }
+            decoded
         } else {
             let c = p.s.scalar_at(p.pos)
-            if c == 0x200Cu32 || c == 0x200Du32 {
-                if first { return .None }
-            } else if !regex.ucd.is_word(c) {
-                return .None
-            }
             p.pos = p.pos + std.text.scalar_len(b)
+            c
         }
+        let ok = if first { is_ecma_id_start(cp) } else { is_ecma_id_part(cp) }
+        if !ok { return .None }
+        push_utf8_scalar(mut out, cp)
         first = false
     }
-    if p.pos == start || p.pos >= p.n || p.s.byte(p.pos) != 62u8 { return .None }
-    let name = p.s[start..p.pos].clone()
+    if first || p.pos >= p.n || p.s.byte(p.pos) != 62u8 { return .None }
     p.pos = p.pos + 1u64
-    .Some(name)
+    try { .Some(out.to_str()?) } catch {
+        std.Malformed { .. } => .None,
+    }
 }
 
 priv fn ecma_parse_class_atom(mut p: EcmaRegexParser) -> Option<EcmaClassAtom> {
@@ -340,6 +372,26 @@ priv fn ecma_parse_char_class(mut p: EcmaRegexParser) -> bool {
     true
 }
 
+priv fn decimal_gt(s: str, a_start: u64, a_end: u64, b_start: u64, b_end: u64) -> bool {
+    let ai = a_start
+    while ai < a_end && s.byte(ai) == 48u8 {
+        ai = ai + 1u64
+    }
+    let bi = b_start
+    while bi < b_end && s.byte(bi) == 48u8 {
+        bi = bi + 1u64
+    }
+    let alen = a_end - ai
+    let blen = b_end - bi
+    if alen != blen { return alen > blen }
+    for k in 0..alen {
+        let ab = s.byte(ai + k)
+        let bb = s.byte(bi + k)
+        if ab != bb { return ab > bb }
+    }
+    false
+}
+
 priv fn ecma_parse_quantifier(mut p: EcmaRegexParser) -> bool {
     if p.pos >= p.n { return true }
     let b = p.s.byte(p.pos)
@@ -353,25 +405,21 @@ priv fn ecma_parse_quantifier(mut p: EcmaRegexParser) -> bool {
     if b == 123u8 {
         p.pos = p.pos + 1u64
         let min_start = p.pos
-        let min_v: u64 = 0u64
         while p.pos < p.n && is_ascii_digit(p.s.byte(p.pos)) {
-            if min_v < 1_000_000_000_000u64 {
-                min_v = min_v * 10u64 + (p.s.byte(p.pos) - 48u8).to_u64()
-            }
             p.pos = p.pos + 1u64
         }
-        if p.pos == min_start || p.pos >= p.n { return false }
+        let min_end = p.pos
+        if min_end == min_start || p.pos >= p.n { return false }
         if p.s.byte(p.pos) == 44u8 {
             p.pos = p.pos + 1u64
             let max_start = p.pos
-            let max_v: u64 = 0u64
             while p.pos < p.n && is_ascii_digit(p.s.byte(p.pos)) {
-                if max_v < 1_000_000_000_000u64 {
-                    max_v = max_v * 10u64 + (p.s.byte(p.pos) - 48u8).to_u64()
-                }
                 p.pos = p.pos + 1u64
             }
-            if p.pos > max_start && min_v > max_v { return false }
+            let max_end = p.pos
+            if max_end > max_start && decimal_gt(p.s, min_start, min_end, max_start, max_end) {
+                return false
+            }
         }
         if p.pos >= p.n || p.s.byte(p.pos) != 125u8 { return false }
         p.pos = p.pos + 1u64

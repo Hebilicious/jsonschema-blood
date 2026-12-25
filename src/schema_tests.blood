@@ -554,4 +554,14 @@ test "internationalized formats, NFC normalization, bidi, and uri-template edge 
 
     let tmpl = Schema.compile_with(parse_val("{\"format\": \"uri-template\"}")?, strict)?
     assert !tmpl.is_valid(parse_val("\"{=var}\"")?)
+
+    let re = Schema.compile_with(parse_val("{\"format\": \"regex\"}")?, strict)?
+    assert re.is_valid(std.json.Value.Str { value: r#"(?<\u0061>x)\k<a>"# })
+    assert re.is_valid(std.json.Value.Str { value: r#"(?<\u{61}>x)\k<\u0061>"# })
+    assert re.is_valid(std.json.Value.Str { value: r#"(?<\u{10400}>x)\k<\uD801\uDC00>"# })
+    assert !re.is_valid(std.json.Value.Str { value: r#"(?<a>x)(?<\u0061>y)"# })
+    assert !re.is_valid(std.json.Value.Str { value: r#"(?<\u0031>x)"# })
+    assert !re.is_valid(std.json.Value.Str { value: r#"(?<\uD800>x)"# })
+    assert !re.is_valid(std.json.Value.Str { value: "a{10000000000001,10000000000000}" })
+    assert re.is_valid(std.json.Value.Str { value: "a{10000000000000,10000000000001}" })
 }
