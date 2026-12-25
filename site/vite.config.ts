@@ -19,10 +19,13 @@ export default defineConfig({
       transformHtml(html, _page, { files }) {
         const fonts = files.filter((file) => file.endsWith(".woff2"))
           .map((file) => `<link rel="preload" href="${file}" as="font" type="font/woff2" crossorigin>`);
-        return html.replace("</head>", fonts.join("") + "</head>");
+        const ogSize = html.includes('property="og:image"') && !html.includes('property="og:image:width"')
+          ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+          : "";
+        return html.replace("</head>", fonts.join("") + ogSize + "</head>");
       },
       plugins: [
-        siteFiles({ strict: true, llmsSections: { "/docs/": "Documentation" } }),
+        siteFiles({ strict: true, image: "src/card-image.ts", cards: false, llmsSections: { "/docs/": "Documentation" } }),
         cloudflare({ worker: { name: "jsonschema-blood", compatibilityDate: "2026-12-01", workersDev: true } }),
       ],
     }),

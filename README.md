@@ -26,7 +26,7 @@ Add `jsonschema` to `package.blood`:
 Package {
     name: "my_app"
     deps: [
-        Dep { name: "jsonschema", source: .Git { url: "https://github.com/Hebilicious/jsonschema-blood.git", tag: "v0.1.1" } }
+        Dep { name: "jsonschema", source: .Git { url: "https://github.com/Hebilicious/jsonschema-blood.git", tag: "v0.2.0" } }
     ]
 }
 ```
