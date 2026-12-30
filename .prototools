@@ -1,7 +1,7 @@
 # Toolchain pins for this repository. `proto install` installs them.
 proto = "0.65.3"
 moon = "3.0.0-alpha.4"
-blood = "0.0.21"
+blood = "0.0.28"
 kazix = "0.6.7"
 pkl = "0.33.2"
 nu = "0.118.0"

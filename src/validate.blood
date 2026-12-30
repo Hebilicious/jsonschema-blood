@@ -188,7 +188,7 @@ priv fn resolve_dynamic_node(s: Schema, ctx: EvalContext, target: DynamicRefTarg
             let .Some(scope_base) = ctx.dynamic_scope.get_view(i) else { continue }
             let key = "${scope_base}#${anchor}"
             if s.dynamic_anchors.get_view(key) is .Some(found) {
-                return found.to_owned()
+                return found
             }
         }
     }

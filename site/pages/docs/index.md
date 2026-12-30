@@ -24,7 +24,7 @@ Then lock the version and fetch it:
 blood pkg lock && blood pkg fetch
 ```
 
-This also fetches `regex`, the only dependency. CI builds and tests the package with Blood 0.0.21.
+This also fetches `regex`, the only dependency. CI builds and tests the package with Blood 0.0.28.
 
 ## Check a value
 
