@@ -1,3 +1,5 @@
+[![BloodPkg](https://bloodpkg.org/badge/hebilicious/jsonschema-blood.svg)](https://bloodpkg.org/pkg/hebilicious/jsonschema-blood/)
+
 <p align="center">
   <img src=".github/assets/header.svg" alt="jsonschema: JSON Schema Draft 2020-12 for Blood" width="100%">
 </p>
