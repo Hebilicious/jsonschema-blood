@@ -14,6 +14,6 @@ Security fixes target the latest `v0.2.x` release on `main`.
 
 ## Scope and Caveats
 
-- `jsonschema-blood` is pre-1.0 (`v0.2.0`) and targets pre-alpha Blood (`0.0.21`).
+- `jsonschema-blood` is pre-1.0 (`v0.2.0`) and targets pre-alpha Blood (`0.0.28`).
 - Neither this library nor the Blood compiler has undergone an independent security audit.
 - The `$ref` resolver never reads the network; callers register external schemas explicitly in `Registry`.

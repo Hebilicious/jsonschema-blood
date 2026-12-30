@@ -1008,7 +1008,7 @@ priv fn resolve_pending_refs(mut c: Compiler) fails { SchemaError } {
                     message: "unresolved reference: ${pref.ref_str}",
                 }
             }
-            target_node = node_id.to_owned()
+            target_node = node_id
         } else {
             let .Some(decoded_frag) = percent_decode(target_frag) else {
                 fail SchemaError {
@@ -1020,7 +1020,7 @@ priv fn resolve_pending_refs(mut c: Compiler) fails { SchemaError } {
                 let decoded_ptr = decoded_frag
                 let ptr_key = "${target_base}#${decoded_ptr}"
                 if c.pointer_nodes.get_view(ptr_key) is .Some(existing) {
-                    target_node = existing.to_owned()
+                    target_node = existing
                 } else {
                     let .Some(raw_res) = c.raw_resources.get_view(target_base) else {
                         fail SchemaError {
@@ -1050,10 +1050,10 @@ priv fn resolve_pending_refs(mut c: Compiler) fails { SchemaError } {
                 let anchor_key = "${target_base}#${target_frag}"
                 if pref.is_dynamic {
                     if c.dynamic_anchors.get_view(anchor_key) is .Some(dn) {
-                        target_node = dn.to_owned()
+                        target_node = dn
                         dyn_anchor = .Some(target_frag.clone())
                     } else if c.anchors.get_view(anchor_key) is .Some(an) {
-                        target_node = an.to_owned()
+                        target_node = an
                     } else {
                         fail SchemaError {
                             path: pref.schema_pointer,
@@ -1067,7 +1067,7 @@ priv fn resolve_pending_refs(mut c: Compiler) fails { SchemaError } {
                             message: "unresolved anchor reference: ${pref.ref_str}",
                         }
                     }
-                    target_node = an.to_owned()
+                    target_node = an
                 }
             }
         }
